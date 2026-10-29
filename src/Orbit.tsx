@@ -77,5 +77,5 @@ const s = StyleSheet.create({
   wrap: { width: SIZE, height: SIZE, alignSelf: 'center' },
   center: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   label: { color: '#dfe2ff', fontSize: 14, marginBottom: 2 },
-  num: { color: '#fff', fontWeight: '700', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  num: { color: '#fff', fontWeight: '700', letterSpacing: -0.5 },
 });
