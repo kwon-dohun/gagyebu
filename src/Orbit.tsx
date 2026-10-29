@@ -35,17 +35,6 @@ const half = (rx: number, ry: number, front: boolean) => {
   return front ? `M ${right} A ${rx} ${ry} ${TILT_DEG} 0 1 ${left}` : `M ${left} A ${rx} ${ry} ${TILT_DEG} 0 1 ${right}`;
 };
 
-// 행성 고리: 안쪽부터 바깥쪽으로 띠를 겹친다. 1.47~1.53 사이를 비워서 틈(카시니 간극)을 만든다.
-const RING_BANDS = [
-  { f: 1.26, w: 2.5, o: 0.22 },
-  { f: 1.34, w: 7, o: 0.3 },
-  { f: 1.43, w: 4, o: 0.38 },
-  { f: 1.57, w: 8, o: 0.26 },
-  { f: 1.67, w: 3, o: 0.16 },
-  { f: 1.73, w: 1.2, o: 0.12 },
-];
-const RING_FLAT = 0.27;
-
 // 행성 표면 무늬: 한 주기(TEX_P) 분량을 두 번 이어 그리고 옆으로 흘려서 자전처럼 보이게 한다.
 const D = 2 * R_MAX;
 const TEX_P = Math.round(D * 1.6);
@@ -116,22 +105,9 @@ function Moon({ m, v, front }: { m: MoonSpec; v: SharedValue<number>; front: boo
   );
 }
 
-function RingHalf({ front }: { front: boolean }) {
-  return (
-    <Svg width={SIZE} height={SIZE} style={s.abs}>
-      {RING_BANDS.map((b, i) => (
-        <Path
-          key={i} d={half(b.f * R_MAX, b.f * R_MAX * RING_FLAT, front)} fill="none"
-          stroke="#dcd6ff" strokeWidth={b.w} strokeOpacity={b.o * (front ? 1 : 0.7)}
-        />
-      ))}
-    </Svg>
-  );
-}
-
 type Props = { balance: number; ratio: number };
 
-// ratio: 이번 주기에 쓸 수 있던 돈 중 남은 비율(0~1). 행성(과 고리) 크기가 이 비율을 따라 줄어든다.
+// ratio: 이번 주기에 쓸 수 있던 돈 중 남은 비율(0~1). 행성 크기가 이 비율을 따라 줄어든다.
 export default function Orbit({ balance, ratio }: Props) {
   const reduced = useReducedMotion();
   const k = useCountUp(reduced);
@@ -166,7 +142,7 @@ export default function Orbit({ balance, ratio }: Props) {
   const shown = Math.round(balance * k);
   const full = (balance < 0 ? '−' : '') + won(balance);
   // 행성이 작아지면 숫자도 행성 안에 들어가게 글자 크기를 줄인다.
-  const fontSize = Math.min(42, Math.floor((1.95 * rP) / (0.54 * full.length + 0.6)));
+  const fontSize = Math.min(36, Math.floor((1.9 * rP) / (0.56 * full.length + 0.6)));
   const a = MOONS[0];
 
   return (
@@ -211,7 +187,6 @@ export default function Orbit({ balance, ratio }: Props) {
           </Defs>
           <Circle cx={MID} cy={MID} r={R_MAX + 46} fill="url(#halo)" />
         </Svg>
-        <RingHalf front={false} />
         <View style={s.disc}>
           <Svg width={D} height={D} style={s.abs}>
             <Defs>
@@ -262,7 +237,6 @@ export default function Orbit({ balance, ratio }: Props) {
             <Circle cx={R_MAX} cy={R_MAX} r={R_MAX - 0.75} fill="none" stroke="url(#rim)" strokeWidth={1.5} />
           </Svg>
         </View>
-        <RingHalf front />
       </Animated.View>
 
       <Animated.View style={[s.layer, orbitStyle]} pointerEvents="none">
@@ -275,7 +249,7 @@ export default function Orbit({ balance, ratio }: Props) {
       <View style={s.center} pointerEvents="none">
         <Text style={s.label}>남은 돈</Text>
         <Text style={[s.num, { fontSize }]} numberOfLines={1}>
-          {shown < 0 ? '−' : ''}{won(shown)}<Unit size={Math.round(fontSize * 0.42)} />
+          {shown < 0 ? '−' : ''}{won(shown)}<Unit size={Math.round(fontSize * 0.5)} />
         </Text>
       </View>
     </View>
@@ -290,11 +264,10 @@ const s = StyleSheet.create({
   abs: { position: 'absolute', left: 0, top: 0 },
   disc: { position: 'absolute', left: MID - R_MAX, top: MID - R_MAX, width: D, height: D, borderRadius: R_MAX, overflow: 'hidden' },
   tex: { position: 'absolute', left: 0, top: 0, width: TEX_P * 2, height: D },
-  // 기울어진 앞쪽 고리는 오른쪽에서 행성 중심 높이까지 올라오므로, 글자 묶음을 행성 위 반쪽으로 올린다.
-  center: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 48, alignItems: 'center', justifyContent: 'center' },
-  label: { color: 'rgba(255,255,255,0.72)', fontSize: 12, letterSpacing: 1.5, marginBottom: 2 },
+  center: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  label: { color: 'rgba(255,255,255,0.8)', fontSize: 14, marginBottom: 2 },
   num: {
-    color: '#fff', fontWeight: '300', letterSpacing: -1,
+    color: '#fff', fontWeight: '700', letterSpacing: -0.5,
     textShadowColor: 'rgba(12,8,48,0.45)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10,
   },
 });
