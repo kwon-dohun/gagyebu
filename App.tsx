@@ -7,6 +7,7 @@ import AddSheet from './src/AddSheet';
 import Calendar from './src/Calendar';
 import { cycleDays, cycleOf, dayAdvice, inCycle } from './src/cycle';
 import Orbit from './src/Orbit';
+import { upcomingNet } from './src/rules';
 import SettingsSheet from './src/SettingsSheet';
 import { todayStr, useStore } from './src/store';
 import { c, colorOf, nameOf, won } from './src/theme';
@@ -34,7 +35,9 @@ function Home() {
   const dn = DAYNAME[new Date(sy, sm - 1, sd).getDay()];
   const md = (d: string) => d.slice(5).replace('-', '.');
   const todayNet = store.txs.filter((t) => t.date === today).reduce((a, t) => a + t.amount, 0);
-  const adv = dayAdvice(balance, todayNet, cyc);
+  const upcoming = upcomingNet(store.rules, today, cyc.next);
+  const room = balance + upcoming;
+  const adv = dayAdvice(room, todayNet, cyc);
 
   return (
     <View style={s.root}>
@@ -81,7 +84,7 @@ function Home() {
         )}
 
         <View style={s.advice}>
-          {balance <= 0 ? (
+          {room <= 0 ? (
             <>
               <Text style={s.adviceTitle}>남은 돈이 없어요</Text>
               <Text style={s.adviceSub}>{md(cyc.next)} 용돈일까지 {cyc.left}일 남았어요</Text>
@@ -99,6 +102,9 @@ function Home() {
               </Text>
             </>
           )}
+          {upcoming !== 0 && (
+            <Text style={s.adviceSub}>정기 {upcoming < 0 ? '지출' : '수입'} {won(upcoming)}원 예정분을 {upcoming < 0 ? '미리 뺐어요' : '더했어요'}</Text>
+          )}
           <View style={s.adviceRow}>
             <Text style={s.adviceSub}>이번 달 쓴 돈</Text>
             <Text style={s.adviceSub}>{won(spent)}<Unit size={14} /></Text>
@@ -112,8 +118,8 @@ function Home() {
         </Svg>
       </Pressable>
 
-      <AddSheet visible={adding} date={selected} onClose={() => setAdding(false)} onSave={store.add} />
-      <SettingsSheet visible={settings} startDay={store.startDay} onChange={store.setStartDay} onClose={() => setSettings(false)} />
+      <AddSheet visible={adding} date={selected} onClose={() => setAdding(false)} onSave={(t, repeat) => { store.add(t); if (repeat) store.addRule(t); }} />
+      <SettingsSheet visible={settings} startDay={store.startDay} rules={store.rules} onChange={store.setStartDay} onRemoveRule={store.removeRule} onClose={() => setSettings(false)} />
       <StatusBar style="light" />
     </View>
   );

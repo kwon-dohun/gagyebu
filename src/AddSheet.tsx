@@ -5,7 +5,7 @@ import { c, categories, incomeCategories, won } from './theme';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '지움'];
 
-type Props = { visible: boolean; date: string; onClose: () => void; onSave: (t: Omit<Tx, 'id'>) => void };
+type Props = { visible: boolean; date: string; onClose: () => void; onSave: (t: Omit<Tx, 'id'>, repeat: boolean) => void };
 
 // 금액 → 구분 칩 → 저장. 지출이 기본이고 위 토글로 용돈 입금으로 바꾼다.
 export default function AddSheet({ visible, date, onClose, onSave }: Props) {
@@ -13,9 +13,10 @@ export default function AddSheet({ visible, date, onClose, onSave }: Props) {
   const [digits, setDigits] = useState('');
   const [cat, setCat] = useState<string>(categories[0].id);
   const [memo, setMemo] = useState('');
+  const [repeat, setRepeat] = useState(false);
 
   useEffect(() => {
-    if (visible) { setIncome(false); setDigits(''); setCat(categories[0].id); setMemo(''); }
+    if (visible) { setIncome(false); setDigits(''); setCat(categories[0].id); setMemo(''); setRepeat(false); }
   }, [visible]);
 
   const press = (k: string) =>
@@ -64,7 +65,12 @@ export default function AddSheet({ visible, date, onClose, onSave }: Props) {
           ))}
         </View>
 
-        <TextInput value={memo} onChangeText={setMemo} placeholder="메모 (선택)" placeholderTextColor={c.mute} style={s.memo} />
+        <View style={s.memoRow}>
+          <TextInput value={memo} onChangeText={setMemo} placeholder="메모 (선택)" placeholderTextColor={c.mute} style={s.memo} />
+          <Pressable onPress={() => setRepeat((v) => !v)} style={[s.repeat, repeat && s.repeatOn]} accessibilityLabel="매달 반복">
+            <Text style={[s.repeatText, repeat && s.repeatTextOn]}>매달</Text>
+          </Pressable>
+        </View>
 
         <View style={s.pad}>
           {[0, 1, 2, 3].map((r) => (
@@ -80,7 +86,7 @@ export default function AddSheet({ visible, date, onClose, onSave }: Props) {
 
         <Pressable
           disabled={n === 0}
-          onPress={() => { onSave({ amount: income ? n : -n, date, category: cat, memo: memo.trim() }); onClose(); }}
+          onPress={() => { onSave({ amount: income ? n : -n, date, category: cat, memo: memo.trim() }, repeat); onClose(); }}
           style={[s.save, n === 0 && { opacity: 0.35 }]}
         >
           <Text style={s.saveText}>저장</Text>
@@ -108,7 +114,12 @@ const s = StyleSheet.create({
   chip0: { flex: 1 },
   chipDot: { width: 9, height: 9, borderRadius: 5 },
   chipText: { color: c.text, fontSize: 15 },
-  memo: { height: 44, borderRadius: 12, backgroundColor: c.bg, color: c.text, paddingHorizontal: 14, fontSize: 15 },
+  memoRow: { flexDirection: 'row', gap: 8 },
+  memo: { flex: 1, height: 44, borderRadius: 12, backgroundColor: c.bg, color: c.text, paddingHorizontal: 14, fontSize: 15 },
+  repeat: { height: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center' },
+  repeatOn: { backgroundColor: c.accent + '30', borderColor: c.accent },
+  repeatText: { color: c.mute, fontSize: 15 },
+  repeatTextOn: { color: c.text, fontWeight: '600' },
   pad: { gap: 8 },
   padRow: { flexDirection: 'row', gap: 8 },
   key: { flex: 1, height: 52, borderRadius: 14, backgroundColor: c.surfaceHi, alignItems: 'center', justifyContent: 'center' },
