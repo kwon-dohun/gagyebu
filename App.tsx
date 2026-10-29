@@ -40,7 +40,7 @@ function Home() {
     <View style={s.root}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 120, paddingHorizontal: 16 }}>
         <View style={s.header}>
-          <Text style={s.range}>{md(cyc.start)} – {md(cyc.end)} · {cyc.elapsed}일째</Text>
+          <Text style={s.range}>{md(cyc.start)} – {md(cyc.end)} · 용돈일까지 {cyc.left}일</Text>
           <Pressable onPress={() => setSettings(true)} style={s.gear} accessibilityLabel="설정">
             <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={c.mute} strokeWidth={1.8} strokeLinecap="round">
               <Circle cx={12} cy={12} r={3} />
@@ -50,17 +50,6 @@ function Home() {
         </View>
 
         <Orbit balance={balance} progress={(cyc.elapsed - 0.5) / cyc.total} />
-
-        <View style={s.stats}>
-          <View>
-            <Text style={s.statNum}>{cyc.left}<Unit size={13} label="일" /></Text>
-            <Text style={s.statLabel}>{md(cyc.next)} 용돈일까지</Text>
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={s.statNum}>{won(spent)}<Unit size={13} /></Text>
-            <Text style={s.statLabel}>이번 달 쓴 돈</Text>
-          </View>
-        </View>
 
         <View style={{ marginTop: 28 }}>
           <Calendar days={cycleDays(cyc)} txs={store.txs} today={today} selected={selected} onSelect={(d) => { setSelected(d); setOpenId(null); }} />
@@ -110,6 +99,10 @@ function Home() {
               </Text>
             </>
           )}
+          <View style={s.adviceRow}>
+            <Text style={s.adviceSub}>이번 달 쓴 돈</Text>
+            <Text style={s.adviceSub}>{won(spent)}<Unit size={14} /></Text>
+          </View>
         </View>
       </ScrollView>
 
@@ -139,9 +132,6 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 44 },
   range: { color: c.mute, fontSize: 14 },
   gear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
-  stats: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
-  statNum: { color: c.text, fontSize: 24, fontWeight: '700', letterSpacing: -0.5 },
-  statLabel: { color: c.mute, fontSize: 13, marginTop: 2 },
   dayHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 32, marginBottom: 10 },
   dayTitle: { color: c.text, fontSize: 17, fontWeight: '600' },
   daySum: { fontSize: 15, fontVariant: ['tabular-nums'] },
@@ -157,5 +147,6 @@ const s = StyleSheet.create({
   advice: { marginTop: 28, backgroundColor: c.surface, borderRadius: 18, paddingVertical: 18, paddingHorizontal: 16, gap: 6 },
   adviceTitle: { color: c.text, fontSize: 18, fontWeight: '600' },
   adviceSub: { color: c.mute, fontSize: 14, lineHeight: 20 },
+  adviceRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line },
   fab: { position: 'absolute', right: 20, width: 64, height: 64, borderRadius: 32, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
 });
