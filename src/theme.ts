@@ -14,8 +14,8 @@ export const c = {
 };
 
 export const categories = [
-  { id: 'meal', name: '밥', color: '#ff9f6b' },
-  { id: 'cafe', name: '카페', color: '#ffd86b' },
+  { id: 'meal', name: '외식', color: '#ff9f6b' }, // 밖에서 먹고 마시는 것 전부(식당, 카페, 배달)
+  { id: 'grocery', name: '장보기', color: '#ffd86b' }, // 집에서 해먹는 재료
   { id: 'move', name: '교통', color: '#6be3a8' },
   { id: 'fun', name: '여가', color: '#ff7fb0' },
   { id: 'cloth', name: '옷', color: '#7cc4ff' },

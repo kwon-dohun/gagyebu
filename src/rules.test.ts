@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Rule, dueDates, upcomingNet } from './rules';
+import { Rule, dueDates, upcoming } from './rules';
 
 const rule = (day: number, posted: string, amount = -13500): Rule => ({ id: 'r', amount, day, category: 'etc', memo: '넷플릭스', posted });
 
@@ -18,7 +18,8 @@ assert.deepEqual(dueDates(rule(5, '2026-11-05'), '2027-01-06'), ['2026-12-05', '
 
 // 용돈일(11/10) 전에 예정된 금액만 합산한다: 11/3 지출은 포함, 11/10 용돈은 제외, 이미 지난 10/25는 제외
 const rules = [rule(25, '2026-10-25', -13500), rule(3, '2026-10-03', -5000), rule(10, '2026-10-10', 550000)];
-assert.equal(upcomingNet(rules, '2026-10-30', '2026-11-10'), -5000); // 25일 결제는 11/25라 범위 밖
-assert.equal(upcomingNet([rule(25, '2026-10-25', -13500)], '2026-10-20', '2026-11-10'), -13500); // 10/25는 범위 안
-assert.equal(upcomingNet([], '2026-10-30', '2026-11-10'), 0);
+assert.deepEqual(upcoming(rules, '2026-10-30', '2026-11-10'), { inc: 0, exp: 5000 }); // 25일 결제는 11/25라 범위 밖
+assert.deepEqual(upcoming([rule(25, '2026-10-25', -13500)], '2026-10-20', '2026-11-10'), { inc: 0, exp: 13500 }); // 10/25는 범위 안
+assert.deepEqual(upcoming([rule(20, '2026-09-20', 30000)], '2026-10-12', '2026-11-10'), { inc: 30000, exp: 0 }); // 수입도 따로 센다
+assert.deepEqual(upcoming([], '2026-10-30', '2026-11-10'), { inc: 0, exp: 0 });
 console.log('rules: all passed');

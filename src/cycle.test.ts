@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cycleDays, cycleOf, dayAdvice, inCycle } from './cycle';
+import { addDays, cycleDays, cycleOf, inCycle } from './cycle';
 
 // 시작일 당일: 새 주기의 1일차
 let c = cycleOf('2026-10-10', 10);
@@ -30,9 +30,7 @@ assert.equal(inCycle('2026-10-09', cycleOf('2026-10-30', 10)), false);
 const days = cycleDays(cycleOf('2026-10-30', 10));
 assert.equal(days.length, 31);
 assert.deepEqual([days[0], days[22], days[30]], ['2026-10-10', '2026-11-01', '2026-11-09']);
-// 오늘 시작 잔액 120,000 ÷ 11일 = 10,909 한도, 오늘 10,000 썼으니 909 남음, 이후 10일은 하루 11,000
-const adv = dayAdvice(110000, -10000, cycleOf('2026-10-30', 10));
-assert.deepEqual(adv, { limit: 10909, rest: 909, tomorrow: 11000 });
-assert.equal(dayAdvice(5000, 0, cycleOf('2026-11-09', 10)).tomorrow, null); // 주기 마지막 날
 assert.equal(cycleOf('2026-10-30', 10).next, '2026-11-10');
+assert.equal(addDays('2026-10-10', -1), '2026-10-09');
+assert.equal(addDays('2026-12-31', 1), '2027-01-01');
 console.log('cycle: all passed');

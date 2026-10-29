@@ -2,11 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { Rule, dueDates } from './rules';
 
-export type Tx = { id: string; amount: number; date: string; category: string; memo: string };
-type State = { txs: Tx[]; startDay: number; rules: Rule[] };
+// rid: 정기 항목에서 나온 기록이면 그 항목의 id. 한도 계산에서 "날마다 쓰는 돈"과 구분하려고 쓴다.
+export type Tx = { id: string; amount: number; date: string; category: string; memo: string; rid?: string };
+type State = { txs: Tx[]; startDay: number; rules: Rule[]; goal: number };
 
 const KEY = 'yongdonjang.v1';
-const empty: State = { txs: [], startDay: 10, rules: [] };
+const empty: State = { txs: [], startDay: 10, rules: [], goal: 0 };
 const newId = () => String(Date.now()) + Math.random().toString(36).slice(2, 6);
 
 export const todayStr = () => {
@@ -15,12 +16,20 @@ export const todayStr = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
+// 예전 '카페' 옵션은 '외식'(meal)으로 합쳐졌다.
+const fixCat = (c: string) => (c === 'cafe' ? 'meal' : c);
+const migrate = (s: State): State => ({
+  ...s,
+  txs: s.txs.map((t) => ({ ...t, category: fixCat(t.category) })),
+  rules: s.rules.map((r) => ({ ...r, category: fixCat(r.category) })),
+});
+
 // 앱을 열 때 결제일이 지난 정기 항목을 그 날짜로 기록에 채운다.
 function applyRules(s: State, today: string): State {
   const txs = [...s.txs];
   const rules = s.rules.map((r) => {
     const due = dueDates(r, today);
-    due.forEach((date) => txs.push({ id: newId(), amount: r.amount, date, category: r.category, memo: r.memo }));
+    due.forEach((date) => txs.push({ id: newId(), amount: r.amount, date, category: r.category, memo: r.memo, rid: r.id }));
     return due.length ? { ...r, posted: due[due.length - 1] } : r;
   });
   return { ...s, txs, rules };
@@ -34,10 +43,10 @@ export function useStore() {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         if (!raw) return;
-        const loaded = { ...empty, ...JSON.parse(raw) } as State;
+        const loaded = migrate({ ...empty, ...JSON.parse(raw) } as State);
         const next = applyRules(loaded, todayStr());
         setState(next);
-        if (next.txs.length !== loaded.txs.length) AsyncStorage.setItem(KEY, JSON.stringify(next));
+        AsyncStorage.setItem(KEY, JSON.stringify(next));
       })
       .finally(() => setReady(true));
   }, []);
@@ -50,13 +59,21 @@ export function useStore() {
     });
   }, []);
 
-  const add = (t: Omit<Tx, 'id'>) => update((s) => ({ ...s, txs: [...s.txs, { ...t, id: newId() }] }));
+  // repeat이면 이 기록을 정기 항목의 첫 회차로 보고, 자동 입력은 다음 달부터 시작한다.
+  const add = (t: Omit<Tx, 'id' | 'rid'>, repeat = false) =>
+    update((s) => {
+      const id = newId();
+      const rid = repeat ? newId() : undefined;
+      return {
+        ...s,
+        txs: [...s.txs, { ...t, id, rid }],
+        rules: rid ? [...s.rules, { id: rid, amount: t.amount, day: Number(t.date.slice(8)), category: t.category, memo: t.memo, posted: t.date }] : s.rules,
+      };
+    });
   const remove = (id: string) => update((s) => ({ ...s, txs: s.txs.filter((t) => t.id !== id) }));
   const setStartDay = (startDay: number) => update((s) => ({ ...s, startDay }));
-  // 직접 저장한 그 건을 첫 회차로 보고, 자동 입력은 다음 달부터 시작한다.
-  const addRule = (t: Omit<Tx, 'id'>) =>
-    update((s) => ({ ...s, rules: [...s.rules, { id: newId(), amount: t.amount, day: Number(t.date.slice(8)), category: t.category, memo: t.memo, posted: t.date }] }));
+  const setGoal = (goal: number) => update((s) => ({ ...s, goal }));
   const removeRule = (id: string) => update((s) => ({ ...s, rules: s.rules.filter((r) => r.id !== id) }));
 
-  return { ...state, ready, add, remove, setStartDay, addRule, removeRule };
+  return { ...state, ready, add, remove, setStartDay, setGoal, removeRule };
 }

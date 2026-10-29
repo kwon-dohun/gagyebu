@@ -34,9 +34,4 @@ export const cycleDays = (c: Cycle) =>
 
 export const inCycle = (date: string, c: Cycle) => date >= c.start && date <= c.end;
 
-// 오늘 시작 시점 잔액을 남은 일수로 나눈 한도(limit)에서 오늘 쓴 만큼 뺀 게 오늘 남은 여유(rest).
-// tomorrow: 오늘 이후 남은 날들에 매일 쓸 수 있는 돈 (오늘이 마지막 날이면 null).
-export function dayAdvice(balance: number, todayNet: number, c: Cycle) {
-  const limit = Math.floor((balance - todayNet) / c.left);
-  return { limit, rest: limit + todayNet, tomorrow: c.left > 1 ? Math.floor(balance / (c.left - 1)) : null };
-}
+export const addDays = (date: string, n: number) => toStr(toMs(date) + n * DAY);
