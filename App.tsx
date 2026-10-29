@@ -53,11 +53,11 @@ function Home() {
 
         <View style={s.stats}>
           <View>
-            <Text style={s.statNum}>{cyc.left}<Unit size={16} label="일" /></Text>
+            <Text style={s.statNum}>{cyc.left}<Unit size={13} label="일" /></Text>
             <Text style={s.statLabel}>{md(cyc.next)} 용돈일까지</Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
-            <Text style={s.statNum}>{won(spent)}<Unit size={16} /></Text>
+            <Text style={s.statNum}>{won(spent)}<Unit size={13} /></Text>
             <Text style={s.statLabel}>이번 달 쓴 돈</Text>
           </View>
         </View>
@@ -140,7 +140,7 @@ const s = StyleSheet.create({
   range: { color: c.mute, fontSize: 14 },
   gear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
   stats: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
-  statNum: { color: c.text, fontSize: 30, fontWeight: '700', letterSpacing: -0.5 },
+  statNum: { color: c.text, fontSize: 24, fontWeight: '700', letterSpacing: -0.5 },
   statLabel: { color: c.mute, fontSize: 13, marginTop: 2 },
   dayHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 32, marginBottom: 10 },
   dayTitle: { color: c.text, fontSize: 17, fontWeight: '600' },
