@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, SharedValue, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, SharedValue, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { won } from './theme';
 import Unit from './Unit';
@@ -26,7 +26,8 @@ const NEAR_STARS = makeStars(14, 21, 1.1, 1.7, 0.6, 0.95); // 가까이: 크고 
 
 // 이스터에그: 별 하늘 왼쪽 위에 쌍둥이자리, 오른쪽 아래에 처녀자리. 별은 [x, y, 반지름], 선은 별 번호 쌍.
 // 좌표는 각 별자리 상자(약 80×95) 안의 값이고, 선은 거의 안 보일 만큼 흐리게 그린다.
-type Constellation = { name: string; x: number; y: number; stars: [number, number, number][]; lines: [number, number][] };
+// tw: 깜빡이는 별 번호(가장 밝은 별들). 나머지는 가만히 있는다.
+type Constellation = { name: string; x: number; y: number; stars: [number, number, number][]; lines: [number, number][]; tw: number[] };
 const CONSTELLATIONS: Constellation[] = [
   {
     // 참고 도안(가로로 누운 두 쌍둥이)을 0.27배로 옮겼다. 머리 별은 왼쪽(밝은 두 별), 몸통은 오른쪽으로 길게 평행하게 뻗는다.
@@ -36,6 +37,7 @@ const CONSTELLATIONS: Constellation[] = [
       [54.8, 60.5, 1.5], [88.0, 64.8, 2.0], [47.0, 84.5, 1.6], [88.3, 85.1, 1.8], [64.5, 32.9, 1.6], [90.2, 33.5, 1.5], [98.6, 28.1, 1.5], [89.4, 46.2, 1.5],
     ],
     lines: [[0, 2], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [2, 12], [12, 13], [13, 14], [12, 15], [4, 7], [7, 8], [8, 9], [7, 10], [10, 11]],
+    tw: [5, 1, 9], // 폴룩스(1.14등급), 카스토르(1.58), 알헤나(1.92)
   },
   {
     // 참고 도안을 0.30배로 옮겼다. 위쪽 Y 가지, 큰 별에서 스피카(가장 밝음)로 내려오는 줄기, 왼쪽 긴 팔, 아래 꼬리.
@@ -45,7 +47,15 @@ const CONSTELLATIONS: Constellation[] = [
       [0, 42.6, 1.7], [53.1, 42.3, 1.5], [49.8, 56.7, 2.6], [25.5, 64.2, 1.7], [21.6, 55.2, 1.2], [8.4, 60.3, 1.5],
     ],
     lines: [[0, 1], [1, 2], [2, 4], [4, 3], [2, 8], [8, 9], [9, 10], [10, 11], [11, 12], [7, 6], [6, 5], [5, 1]],
+    tw: [9, 2, 0], // 스피카(1.0등급)와 줄기·가지의 큰 별
   },
+];
+
+// 깜빡이는 배경 별(가까운 별 중 5개)과 별자리의 밝은 별을 모아, 별마다 따로 깜빡이게 한다.
+const NEAR_TW = [1, 4, 7, 10, 12];
+const TWINKLES = [
+  ...CONSTELLATIONS.flatMap((k) => k.tw.map((i) => ({ x: k.x + k.stars[i][0], y: k.y + k.stars[i][1], r: k.stars[i][2] }))),
+  ...NEAR_TW.map((i) => ({ x: NEAR_STARS[i].x, y: NEAR_STARS[i].y, r: NEAR_STARS[i].r })),
 ];
 
 // 기울어진 타원의 반쪽 호. 앞쪽(보는 사람 쪽)은 아래 반, 뒤쪽은 위 반이다.
@@ -75,6 +85,41 @@ const MOONS: MoonSpec[] = [
   { id: 'a', rx: 140, ry: 40, tilt: deg(-21), phase: 0.6, r: 7, ms: 40000, tint: '#c9c3f5' },
   { id: 'b', rx: 140, ry: 40, tilt: deg(6), phase: 3.4, r: 3.6, ms: 24000, tint: '#ffd9b8' },
 ];
+
+// 별 하나가 "깜빡"한다: 순간 어두워졌다(0.42초) 다시 밝아지고(0.52초), 별마다 다른 시간(1.8~4.4초) 동안 밝게 머문다.
+// 시작 시점도 별마다 달라서 한꺼번에 반짝이지 않는다. UI 스레드에서만 돈다.
+function Twinkle({ x, y, r, seed, still }: { x: number; y: number; r: number; seed: number; still: boolean }) {
+  const v = useSharedValue(1);
+  useEffect(() => {
+    if (still) return;
+    const hold = 1800 + ((seed * 997) % 2600);
+    const delay = (seed * 613) % 3500;
+    v.set(
+      withDelay(
+        delay,
+        withRepeat(
+          withSequence(
+            withTiming(0.12, { duration: 420, easing: Easing.inOut(Easing.sin) }),
+            withTiming(1, { duration: 520, easing: Easing.inOut(Easing.sin) }),
+            withTiming(1, { duration: hold }),
+          ),
+          -1,
+        ),
+      ),
+    );
+  }, []);
+  const style = useAnimatedStyle(() => ({ opacity: v.get(), transform: [{ scale: 0.75 + 0.25 * v.get() }] }));
+  const d = r * 6;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: 'absolute', left: x - d / 2, top: y - d / 2, width: d, height: d, alignItems: 'center', justifyContent: 'center' }, style]}
+    >
+      <View style={{ position: 'absolute', width: d, height: d, borderRadius: d / 2, backgroundColor: 'rgba(207,214,255,0.2)' }} />
+      <View style={{ width: r * 2, height: r * 2, borderRadius: r, backgroundColor: '#ffffff' }} />
+    </Animated.View>
+  );
+}
 
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 4);
 
@@ -188,23 +233,28 @@ export default function Orbit({ balance, ratio }: Props) {
           {FAR_STARS.map((st, i) => (
             <Circle key={'f' + i} cx={st.x} cy={st.y} r={st.r} fill={st.warm ? '#ffd9b0' : '#cfd6ff'} opacity={st.o} />
           ))}
-          {NEAR_STARS.map((st, i) => (
-            <Circle key={'n' + i} cx={st.x} cy={st.y} r={st.r} fill={st.warm ? '#ffe3c2' : '#ffffff'} opacity={st.o} />
-          ))}
+          {NEAR_STARS.map((st, i) =>
+            NEAR_TW.includes(i) ? null : <Circle key={'n' + i} cx={st.x} cy={st.y} r={st.r} fill={st.warm ? '#ffe3c2' : '#ffffff'} opacity={st.o} />,
+          )}
           {CONSTELLATIONS.map((k) => (
             <G key={k.name} x={k.x} y={k.y}>
               {k.lines.map(([a, b], i) => (
                 <Line key={'l' + i} x1={k.stars[a][0]} y1={k.stars[a][1]} x2={k.stars[b][0]} y2={k.stars[b][1]} stroke="#cfd6ff" strokeOpacity={0.13} strokeWidth={0.8} />
               ))}
-              {k.stars.map(([x, y, r], i) => (
-                <G key={'s' + i}>
-                  {r >= 2 && <Circle cx={x} cy={y} r={r * 3.2} fill="#cfd6ff" opacity={0.1} />}
-                  <Circle cx={x} cy={y} r={r} fill="#ffffff" opacity={0.85} />
-                </G>
-              ))}
+              {k.stars.map(([x, y, r], i) =>
+                k.tw.includes(i) ? null : (
+                  <G key={'s' + i}>
+                    {r >= 2 && <Circle cx={x} cy={y} r={r * 3.2} fill="#cfd6ff" opacity={0.1} />}
+                    <Circle cx={x} cy={y} r={r} fill="#ffffff" opacity={0.85} />
+                  </G>
+                ),
+              )}
             </G>
           ))}
         </Svg>
+        {TWINKLES.map((p, i) => (
+          <Twinkle key={i} x={p.x} y={p.y} r={p.r} seed={i + 1} still={reduced} />
+        ))}
       </Animated.View>
 
       <Animated.View style={[s.layer, orbitStyle]} pointerEvents="none">
