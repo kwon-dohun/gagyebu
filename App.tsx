@@ -91,7 +91,7 @@ function Home() {
           {b.fixedUpcoming > 0 && <Text style={s.adviceSub}>정기 지출 {won(b.fixedUpcoming)}원은 한도에서 미리 뺐어요</Text>}
           <View style={[s.adviceRow, hint === '' && b.fixedUpcoming <= 0 && s.adviceRowBare]}>
             <Text style={s.adviceSub}>이번 달 쓴 돈</Text>
-            <Text style={s.adviceSub}>{won(spent)}<Unit size={14} /></Text>
+            <Text style={s.adviceSub}>{won(spent)}<Unit size={12} /></Text>
           </View>
         </View>
       </ScrollView>
@@ -146,11 +146,12 @@ const s = StyleSheet.create({
   itemAmt: { fontSize: 16, fontVariant: ['tabular-nums'] },
   del: { alignSelf: 'flex-end', marginTop: 10, height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: c.surfaceHi, justifyContent: 'center' },
   delText: { color: c.expense, fontSize: 14 },
-  advice: { marginTop: 28, backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassLine, borderRadius: 18, paddingVertical: 18, paddingHorizontal: 16, gap: 6 },
+  // 코칭 카드도 보조 정보라서 작고 가볍게 한다.
+  advice: { marginTop: 24, backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassLine, borderRadius: 18, paddingVertical: 13, paddingHorizontal: 16, gap: 4 },
   // 한글은 띄어쓰기에서만 줄을 바꾼다 (웹용 속성이라 타입에는 없어서 캐스팅)
-  adviceTitle: { color: c.text, fontSize: 17, fontWeight: '600', lineHeight: 25, ...({ wordBreak: 'keep-all' } as object) },
-  adviceSub: { color: c.mute, fontSize: 14, lineHeight: 20, ...({ wordBreak: 'keep-all' } as object) },
-  adviceRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line },
+  adviceTitle: { color: 'rgba(241,242,248,0.85)', fontSize: 14, fontWeight: '500', lineHeight: 21, ...({ wordBreak: 'keep-all' } as object) },
+  adviceSub: { color: c.mute, fontSize: 13, lineHeight: 19, ...({ wordBreak: 'keep-all' } as object) },
+  adviceRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.line },
   adviceRowBare: { marginTop: 0, paddingTop: 0, borderTopWidth: 0 },
   fab: { position: 'absolute', right: 20, width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(139,124,255,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center', shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
 });

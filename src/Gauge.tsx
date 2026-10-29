@@ -37,13 +37,14 @@ export default function Gauge({ b, tone }: { b: Budget; tone: Tone }) {
 }
 
 const s = StyleSheet.create({
-  panel: { marginTop: -8, backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassLine, borderRadius: 20, paddingTop: 16, paddingBottom: 14, paddingHorizontal: 18, gap: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  lamp: { width: 10, height: 10, borderRadius: 5, shadowOpacity: 0.95, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
-  line: { flex: 1, color: c.text, fontSize: 18, fontWeight: '600', lineHeight: 26 },
-  num: { fontSize: 26, fontWeight: '700', letterSpacing: -0.5 },
-  track: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)' },
-  fill: { height: 6, borderRadius: 3, shadowOpacity: 0.7, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
+  // 주인공은 행성과 달력이라서, 계기판은 작고 가볍게 한다(글자 크기·굵기·밝기를 낮춤).
+  panel: { marginTop: -8, backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassLine, borderRadius: 18, paddingTop: 13, paddingBottom: 11, paddingHorizontal: 16, gap: 9 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  lamp: { width: 8, height: 8, borderRadius: 4, shadowOpacity: 0.8, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
+  line: { flex: 1, color: 'rgba(241,242,248,0.88)', fontSize: 15, fontWeight: '500', lineHeight: 22 },
+  num: { fontSize: 18, fontWeight: '600' },
+  track: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.07)' },
+  fill: { height: 4, borderRadius: 2, shadowOpacity: 0.5, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } },
   meta: { flexDirection: 'row', justifyContent: 'space-between' },
-  metaText: { color: c.mute, fontSize: 13 },
+  metaText: { color: c.mute, fontSize: 12 },
 });

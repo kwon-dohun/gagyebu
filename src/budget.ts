@@ -83,7 +83,8 @@ export function coach(txs: Tx[], today: string, cyc: Cycle, prev: Cycle): string
     const heavy = total >= 150000 && share >= 0.45 && e.sum >= 100000;
     if (!grew && !heavy) continue;
     best = e.sum;
-    const tail = grew ? ` 지난달보다 ${won(e.sum - before)}원 늘었어요.` : ` 이번 달 지출의 ${Math.round(share * 100)}%예요.`;
+    const pct = Math.round(share * 100);
+    const tail = grew ? ` 지난달보다 ${won(e.sum - before)}원 늘었어요.` : pct >= 100 ? ' 이번 달 지출이 전부 이거예요.' : ` 이번 달 지출의 ${pct}%예요.`;
     if (id === 'meal') hint = `${nameOf(id)}에 ${e.n}번, ${won(e.sum)}원 썼어요.${tail} 집밥으로 바꾸면 아낄 수 있어요!`;
     else if (id === 'cloth') hint = `${nameOf(id)}에 ${won(e.sum)}원 썼어요.${tail} 옷에 쓰는 돈을 줄일 필요가 있어요!`;
     else hint = `${nameOf(id)}에 ${won(e.sum)}원 썼어요.${tail} 여가비를 줄일 필요가 있어요!`;
