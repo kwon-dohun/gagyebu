@@ -7,8 +7,8 @@ import Unit from './Unit';
 
 const SIZE = 300;
 const MID = SIZE / 2;
-const R_MAX = 84; // 용돈 직후(남은 비율 100%)의 행성 반지름
-const R_MIN = 54; // 다 쓴 뒤의 행성 반지름
+const R_MAX = 96; // 용돈 직후(남은 비율 100%)의 행성 반지름
+const R_MIN = 62; // 다 쓴 뒤의 행성 반지름
 const SKY_W = SIZE + 120; // 별 하늘은 화면 가장자리까지 번지도록 좌우로 넓게
 const SKY_H = SIZE + 60;
 const REVEAL_MS = 1200;
@@ -141,8 +141,8 @@ export default function Orbit({ balance, ratio }: Props) {
 
   const shown = Math.round(balance * k);
   const full = (balance < 0 ? '−' : '') + won(balance);
-  // 행성이 작아지면 숫자도 행성 안에 들어가게 글자 크기를 줄인다.
-  const fontSize = Math.min(36, Math.floor((1.9 * rP) / (0.56 * full.length + 0.6)));
+  // 숫자 폭이 행성 지름의 약 70%가 되게 해서 둘레에 여백을 둔다. 행성이 작아지면 같이 줄어든다.
+  const fontSize = Math.min(30, Math.floor((1.4 * rP) / (0.58 * full.length + 0.55)));
   const a = MOONS[0];
 
   return (
@@ -247,10 +247,12 @@ export default function Orbit({ balance, ratio }: Props) {
       </Animated.View>
 
       <View style={s.center} pointerEvents="none">
-        <Text style={s.label}>남은 돈</Text>
-        <Text style={[s.num, { fontSize }]} numberOfLines={1}>
-          {shown < 0 ? '−' : ''}{won(shown)}<Unit size={Math.round(fontSize * 0.5)} />
-        </Text>
+        <View>
+          <Text style={s.label}>남은 돈</Text>
+          <Text style={[s.num, { fontSize }]} numberOfLines={1}>
+            {shown < 0 ? '−' : ''}{won(shown)}<Unit size={Math.round(fontSize * 0.5)} />
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -258,16 +260,17 @@ export default function Orbit({ balance, ratio }: Props) {
 
 const s = StyleSheet.create({
   // 기울어진 궤도라 실제 그림은 세로로 납작하다. 위아래 빈 공간을 당겨 달력이 첫 화면에 더 들어오게 한다.
-  wrap: { width: SIZE, height: SIZE, alignSelf: 'center', marginVertical: -18 },
+  wrap: { width: SIZE, height: SIZE, alignSelf: 'center', marginVertical: -8 },
   sky: { position: 'absolute', left: -(SKY_W - SIZE) / 2, top: -(SKY_H - SIZE) / 2, width: SKY_W, height: SKY_H },
   layer: { position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE },
   abs: { position: 'absolute', left: 0, top: 0 },
   disc: { position: 'absolute', left: MID - R_MAX, top: MID - R_MAX, width: D, height: D, borderRadius: R_MAX, overflow: 'hidden' },
   tex: { position: 'absolute', left: 0, top: 0, width: TEX_P * 2, height: D },
   center: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  label: { color: 'rgba(255,255,255,0.8)', fontSize: 14, marginBottom: 2 },
+  // 숫자가 행성 정중앙에 오고, 라벨은 그 위에 얹힌다(라벨이 숫자 위치를 밀지 않도록 absolute).
+  label: { position: 'absolute', bottom: '100%', left: 0, right: 0, paddingBottom: 4, textAlign: 'center', color: 'rgba(255,255,255,0.75)', fontSize: 13 },
   num: {
-    color: '#fff', fontWeight: '700', letterSpacing: -0.5,
+    color: '#fff', fontWeight: '600', letterSpacing: -0.5,
     textShadowColor: 'rgba(12,8,48,0.45)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10,
   },
 });

@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import AddSheet from './src/AddSheet';
 import Backdrop from './src/Backdrop';
 import Calendar from './src/Calendar';
@@ -115,7 +115,17 @@ function Home() {
       </ScrollView>
 
       <Pressable onPress={() => setAdding(true)} style={[s.fab, { bottom: insets.bottom + 24 }]} accessibilityLabel="기록 추가">
-        <Svg width={28} height={28} viewBox="0 0 28 28" stroke="#fff" strokeWidth={3} strokeLinecap="round">
+        <Svg width={64} height={64} style={StyleSheet.absoluteFill}>
+          <Defs>
+            <RadialGradient id="fab" cx="35%" cy="30%" r="75%">
+              <Stop offset="0" stopColor="#c9bfff" />
+              <Stop offset="0.55" stopColor="#7d68f6" />
+              <Stop offset="1" stopColor="#4b38c8" />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={32} cy={32} r={32} fill="url(#fab)" />
+        </Svg>
+        <Svg width={28} height={28} viewBox="0 0 28 28" stroke="#fff" strokeWidth={3} strokeLinecap="round" style={{ zIndex: 1 }}>
           <Path d="M14 5v18M5 14h18" />
         </Svg>
       </Pressable>
