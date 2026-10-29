@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cycleDays, cycleOf, dayAdvice, inCycle, perDay } from './cycle';
+import { cycleDays, cycleOf, dayAdvice, inCycle } from './cycle';
 
 // 시작일 당일: 새 주기의 1일차
 let c = cycleOf('2026-10-10', 10);
@@ -27,7 +27,6 @@ assert.deepEqual([c.start, c.end, c.total], ['2026-02-01', '2026-02-28', 28]);
 
 assert.equal(inCycle('2026-10-10', cycleOf('2026-10-30', 10)), true);
 assert.equal(inCycle('2026-10-09', cycleOf('2026-10-30', 10)), false);
-assert.equal(perDay(535300, cycleOf('2026-10-30', 10)), 48663); // 535,300 ÷ 11 내림
 const days = cycleDays(cycleOf('2026-10-30', 10));
 assert.equal(days.length, 31);
 assert.deepEqual([days[0], days[22], days[30]], ['2026-10-10', '2026-11-01', '2026-11-09']);

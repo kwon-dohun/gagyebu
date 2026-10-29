@@ -40,6 +40,3 @@ export function dayAdvice(balance: number, todayNet: number, c: Cycle) {
   const limit = Math.floor((balance - todayNet) / c.left);
   return { limit, rest: limit + todayNet, tomorrow: c.left > 1 ? Math.floor(balance / (c.left - 1)) : null };
 }
-
-// 하루 평균 쓸 수 있는 돈. 잔액이 음수여도 그대로 보여준다.
-export const perDay = (balance: number, c: Cycle) => Math.floor(balance / c.left);

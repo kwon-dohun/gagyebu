@@ -5,7 +5,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import Svg, { Circle, Path } from 'react-native-svg';
 import AddSheet from './src/AddSheet';
 import Calendar from './src/Calendar';
-import { cycleDays, cycleOf, dayAdvice, inCycle, perDay } from './src/cycle';
+import { cycleDays, cycleOf, dayAdvice, inCycle } from './src/cycle';
 import Orbit from './src/Orbit';
 import SettingsSheet from './src/SettingsSheet';
 import { todayStr, useStore } from './src/store';
@@ -33,7 +33,6 @@ function Home() {
   const [sy, sm, sd] = selected.split('-').map(Number);
   const dn = DAYNAME[new Date(sy, sm - 1, sd).getDay()];
   const md = (d: string) => d.slice(5).replace('-', '.');
-  const perDayValue = perDay(balance, cyc);
   const todayNet = store.txs.filter((t) => t.date === today).reduce((a, t) => a + t.amount, 0);
   const adv = dayAdvice(balance, todayNet, cyc);
 
@@ -54,8 +53,8 @@ function Home() {
 
         <View style={s.stats}>
           <View>
-            <Text style={[s.statNum, perDayValue < 0 && { color: c.expense }]}>{perDayValue < 0 ? '−' : ''}{won(perDayValue)}<Unit size={16} /></Text>
-            <Text style={s.statLabel}>하루 쓸 수 있는 돈 · {cyc.left}일 남음</Text>
+            <Text style={s.statNum}>{cyc.left}<Unit size={16} label="일" /></Text>
+            <Text style={s.statLabel}>{md(cyc.next)} 용돈일까지</Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={s.statNum}>{won(spent)}<Unit size={16} /></Text>
