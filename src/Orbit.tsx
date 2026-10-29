@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, SharedValue, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { won } from './theme';
 import Unit from './Unit';
 
@@ -23,6 +23,24 @@ const makeStars = (n: number, seed: number, rMin: number, rMax: number, oMin: nu
 };
 const FAR_STARS = makeStars(90, 7, 0.5, 0.9, 0.25, 0.5); // 멀리: 작고 흐리다
 const NEAR_STARS = makeStars(14, 21, 1.1, 1.7, 0.6, 0.95); // 가까이: 크고 밝다
+
+// 이스터에그: 별 하늘 왼쪽 위에 쌍둥이자리, 오른쪽 아래에 처녀자리. 별은 [x, y, 반지름], 선은 별 번호 쌍.
+// 좌표는 각 별자리 상자(약 80×95) 안의 값이고, 선은 거의 안 보일 만큼 흐리게 그린다.
+type Constellation = { name: string; x: number; y: number; stars: [number, number, number][]; lines: [number, number][] };
+const CONSTELLATIONS: Constellation[] = [
+  {
+    name: '쌍둥이자리', x: 40, y: 30,
+    // 카스토르, 폴룩스(가장 밝음), 메부타, 테자트, 프로푸스, 와사트, 메크부다, 알헤나
+    stars: [[24, 8, 2.0], [50, 14, 2.4], [18, 34, 1.5], [10, 58, 1.4], [6, 78, 1.3], [52, 40, 1.5], [40, 60, 1.4], [58, 78, 1.8]],
+    lines: [[0, 1], [0, 2], [2, 3], [3, 4], [1, 5], [5, 6], [5, 7]],
+  },
+  {
+    name: '처녀자리', x: SKY_W - 36 - 90, y: SKY_H - 28 - 98 - 45, // 계기판에 가리지 않게 위로 올렸다
+    // 빈데미아트릭스, 아우바, 포리마, 자비자바, 헤제, 스피카(가장 밝음), 자니아
+    stars: [[78, 10, 1.7], [60, 28, 1.4], [46, 44, 1.8], [20, 30, 1.4], [38, 64, 1.5], [50, 92, 2.6], [68, 52, 1.3]],
+    lines: [[3, 2], [2, 1], [1, 0], [2, 4], [4, 5], [2, 6], [6, 1]],
+  },
+];
 
 // 기울어진 타원의 반쪽 호. 앞쪽(보는 사람 쪽)은 아래 반, 뒤쪽은 위 반이다.
 const half = (rx: number, ry: number, front: boolean, tilt: number) => {
@@ -166,6 +184,19 @@ export default function Orbit({ balance, ratio }: Props) {
           ))}
           {NEAR_STARS.map((st, i) => (
             <Circle key={'n' + i} cx={st.x} cy={st.y} r={st.r} fill={st.warm ? '#ffe3c2' : '#ffffff'} opacity={st.o} />
+          ))}
+          {CONSTELLATIONS.map((k) => (
+            <G key={k.name} x={k.x} y={k.y}>
+              {k.lines.map(([a, b], i) => (
+                <Line key={'l' + i} x1={k.stars[a][0]} y1={k.stars[a][1]} x2={k.stars[b][0]} y2={k.stars[b][1]} stroke="#cfd6ff" strokeOpacity={0.13} strokeWidth={0.8} />
+              ))}
+              {k.stars.map(([x, y, r], i) => (
+                <G key={'s' + i}>
+                  {r >= 2 && <Circle cx={x} cy={y} r={r * 3.2} fill="#cfd6ff" opacity={0.1} />}
+                  <Circle cx={x} cy={y} r={r} fill="#ffffff" opacity={0.85} />
+                </G>
+              ))}
+            </G>
           ))}
         </Svg>
       </Animated.View>
