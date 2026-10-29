@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import AddSheet from './src/AddSheet';
+import Backdrop from './src/Backdrop';
 import Calendar from './src/Calendar';
 import { cycleDays, cycleOf, dayAdvice, inCycle } from './src/cycle';
 import Orbit from './src/Orbit';
@@ -41,6 +42,7 @@ function Home() {
 
   return (
     <View style={s.root}>
+      <Backdrop />
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 120, paddingHorizontal: 16 }}>
         <View style={s.header}>
           <Text style={s.range}>{md(cyc.start)} – {md(cyc.end)} · 용돈일까지 {cyc.left}일</Text>
@@ -52,7 +54,7 @@ function Home() {
           </Pressable>
         </View>
 
-        <Orbit balance={balance} total={cyc.total} elapsed={cyc.elapsed} ratio={balance > 0 ? balance / (balance + spent) : 0} />
+        <Orbit balance={balance} ratio={balance > 0 ? balance / (balance + spent) : 0} />
 
         <View style={{ marginTop: 28 }}>
           <Calendar days={cycleDays(cyc)} txs={store.txs} today={today} selected={selected} onSelect={(d) => { setSelected(d); setOpenId(null); }} />
@@ -142,7 +144,7 @@ const s = StyleSheet.create({
   dayTitle: { color: c.text, fontSize: 17, fontWeight: '600' },
   daySum: { fontSize: 15, fontVariant: ['tabular-nums'] },
   empty: { color: c.mute, fontSize: 14, paddingVertical: 12 },
-  list: { backgroundColor: c.surface, borderRadius: 18, paddingHorizontal: 16 },
+  list: { backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassLine, borderRadius: 18, paddingHorizontal: 16 },
   item: { paddingVertical: 14 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   itemDot: { width: 10, height: 10, borderRadius: 5 },
@@ -150,9 +152,9 @@ const s = StyleSheet.create({
   itemAmt: { fontSize: 16, fontVariant: ['tabular-nums'] },
   del: { alignSelf: 'flex-end', marginTop: 10, height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: c.surfaceHi, justifyContent: 'center' },
   delText: { color: c.expense, fontSize: 14 },
-  advice: { marginTop: 28, backgroundColor: c.surface, borderRadius: 18, paddingVertical: 18, paddingHorizontal: 16, gap: 6 },
+  advice: { marginTop: 28, backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassLine, borderRadius: 18, paddingVertical: 18, paddingHorizontal: 16, gap: 6 },
   adviceTitle: { color: c.text, fontSize: 18, fontWeight: '600' },
   adviceSub: { color: c.mute, fontSize: 14, lineHeight: 20 },
   adviceRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line },
-  fab: { position: 'absolute', right: 20, width: 64, height: 64, borderRadius: 32, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  fab: { position: 'absolute', right: 20, width: 64, height: 64, borderRadius: 32, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', shadowColor: c.accent, shadowOpacity: 0.55, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
 });

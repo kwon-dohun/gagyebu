@@ -8,6 +8,9 @@ export const c = {
   accent: '#8b7cff',
   income: '#6ee7b7',
   expense: '#ff8fa3',
+  // 우주 배경이 비쳐 보이는 반투명 유리 면과 그 테두리
+  glass: 'rgba(255,255,255,0.045)',
+  glassLine: 'rgba(255,255,255,0.07)',
 };
 
 export const categories = [
