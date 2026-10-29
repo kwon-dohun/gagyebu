@@ -93,6 +93,10 @@ function Home() {
             <Text style={s.adviceSub}>이번 달 쓴 돈</Text>
             <Text style={s.adviceSub}>{won(spent)}<Unit size={12} /></Text>
           </View>
+          <Pressable onPress={() => setSettings(true)} style={s.adviceLine} accessibilityLabel="이번 달 목표 설정">
+            <Text style={s.adviceSub}>이번 달 목표</Text>
+            <Text style={s.adviceSub}>{store.goal > 0 ? <>{won(store.goal)}<Unit size={12} /> 남기기</> : '정하기 ›'}</Text>
+          </Pressable>
         </View>
       </ScrollView>
 
@@ -153,5 +157,6 @@ const s = StyleSheet.create({
   adviceSub: { color: c.mute, fontSize: 13, lineHeight: 19, ...({ wordBreak: 'keep-all' } as object) },
   adviceRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.line },
   adviceRowBare: { marginTop: 0, paddingTop: 0, borderTopWidth: 0 },
+  adviceLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 3 },
   fab: { position: 'absolute', right: 20, width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(139,124,255,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center', shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
 });
