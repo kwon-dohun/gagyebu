@@ -6,9 +6,10 @@ import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg'
 import AddSheet from './src/AddSheet';
 import Backdrop from './src/Backdrop';
 import Calendar from './src/Calendar';
-import { cycleDays, cycleOf, dayAdvice, inCycle } from './src/cycle';
+import { coach, computeBudget, toneOf } from './src/budget';
+import { addDays, cycleDays, cycleOf, inCycle } from './src/cycle';
+import Gauge from './src/Gauge';
 import Orbit from './src/Orbit';
-import { upcomingNet } from './src/rules';
 import SettingsSheet from './src/SettingsSheet';
 import { todayStr, useStore } from './src/store';
 import { c, colorOf, nameOf, won } from './src/theme';
@@ -35,10 +36,8 @@ function Home() {
   const [sy, sm, sd] = selected.split('-').map(Number);
   const dn = DAYNAME[new Date(sy, sm - 1, sd).getDay()];
   const md = (d: string) => d.slice(5).replace('-', '.');
-  const todayNet = store.txs.filter((t) => t.date === today).reduce((a, t) => a + t.amount, 0);
-  const upcoming = upcomingNet(store.rules, today, cyc.next);
-  const room = balance + upcoming;
-  const adv = dayAdvice(room, todayNet, cyc);
+  const b = computeBudget(store.txs, store.rules, today, cyc, store.goal);
+  const co = coach(store.txs, today, cyc, cycleOf(addDays(cyc.start, -1), store.startDay), b);
 
   return (
     <View style={s.root}>
@@ -56,7 +55,9 @@ function Home() {
 
         <Orbit balance={balance} ratio={balance > 0 ? balance / (balance + spent) : 0} />
 
-        <View style={{ marginTop: 28 }}>
+        <Gauge b={b} tone={toneOf(b)} />
+
+        <View style={{ marginTop: 24 }}>
           <Calendar days={cycleDays(cyc)} txs={store.txs} today={today} selected={selected} onSelect={(d) => { setSelected(d); setOpenId(null); }} />
         </View>
 
@@ -86,27 +87,9 @@ function Home() {
         )}
 
         <View style={s.advice}>
-          {room <= 0 ? (
-            <>
-              <Text style={s.adviceTitle}>남은 돈이 없어요</Text>
-              <Text style={s.adviceSub}>{md(cyc.next)} 용돈일까지 {cyc.left}일 남았어요</Text>
-            </>
-          ) : adv.rest >= 0 ? (
-            <>
-              <Text style={s.adviceTitle}>오늘 <Text style={{ color: c.accent, fontWeight: '700' }}>{won(adv.rest)}원</Text> 더 써도 돼요</Text>
-              <Text style={s.adviceSub}>하루 {won(adv.limit)}원씩 쓰면 {md(cyc.next)} 용돈일까지 버텨요</Text>
-            </>
-          ) : (
-            <>
-              <Text style={s.adviceTitle}>오늘 <Text style={{ color: c.expense, fontWeight: '700' }}>{won(adv.rest)}원</Text> 넘게 썼어요</Text>
-              <Text style={s.adviceSub}>
-                {adv.tomorrow === null ? '내일이 용돈일이에요' : `남은 ${cyc.left - 1}일은 하루 ${won(adv.tomorrow)}원씩 쓰면 돼요`}
-              </Text>
-            </>
-          )}
-          {upcoming !== 0 && (
-            <Text style={s.adviceSub}>정기 {upcoming < 0 ? '지출' : '수입'} {won(upcoming)}원 예정분을 {upcoming < 0 ? '미리 뺐어요' : '더했어요'}</Text>
-          )}
+          <Text style={s.adviceTitle}>{co.title}</Text>
+          <Text style={s.adviceSub}>{co.sub}</Text>
+          {b.fixedUpcoming > 0 && <Text style={s.adviceSub}>정기 지출 {won(b.fixedUpcoming)}원은 한도에서 미리 뺐어요</Text>}
           <View style={s.adviceRow}>
             <Text style={s.adviceSub}>이번 달 쓴 돈</Text>
             <Text style={s.adviceSub}>{won(spent)}<Unit size={14} /></Text>
@@ -129,8 +112,11 @@ function Home() {
         </Svg>
       </Pressable>
 
-      <AddSheet visible={adding} date={selected} onClose={() => setAdding(false)} onSave={(t, repeat) => { store.add(t); if (repeat) store.addRule(t); }} />
-      <SettingsSheet visible={settings} startDay={store.startDay} rules={store.rules} onChange={store.setStartDay} onRemoveRule={store.removeRule} onClose={() => setSettings(false)} />
+      <AddSheet visible={adding} date={selected} onClose={() => setAdding(false)} onSave={store.add} />
+      <SettingsSheet
+        visible={settings} startDay={store.startDay} goal={store.goal} rules={store.rules}
+        onChange={store.setStartDay} onGoal={store.setGoal} onRemoveRule={store.removeRule} onClose={() => setSettings(false)}
+      />
       <StatusBar style="light" />
     </View>
   );
@@ -162,8 +148,9 @@ const s = StyleSheet.create({
   del: { alignSelf: 'flex-end', marginTop: 10, height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: c.surfaceHi, justifyContent: 'center' },
   delText: { color: c.expense, fontSize: 14 },
   advice: { marginTop: 28, backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassLine, borderRadius: 18, paddingVertical: 18, paddingHorizontal: 16, gap: 6 },
-  adviceTitle: { color: c.text, fontSize: 18, fontWeight: '600' },
-  adviceSub: { color: c.mute, fontSize: 14, lineHeight: 20 },
+  // 한글은 띄어쓰기에서만 줄을 바꾼다 (웹용 속성이라 타입에는 없어서 캐스팅)
+  adviceTitle: { color: c.text, fontSize: 17, fontWeight: '600', lineHeight: 25, ...({ wordBreak: 'keep-all' } as object) },
+  adviceSub: { color: c.mute, fontSize: 14, lineHeight: 20, ...({ wordBreak: 'keep-all' } as object) },
   adviceRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line },
   fab: { position: 'absolute', right: 20, width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(139,124,255,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center', shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
 });
