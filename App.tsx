@@ -11,7 +11,7 @@ import { addDays, cycleDays, cycleOf, inCycle } from './src/cycle';
 import Gauge from './src/Gauge';
 import Orbit from './src/Orbit';
 import SettingsSheet from './src/SettingsSheet';
-import { todayStr, useStore } from './src/store';
+import { Tx, todayStr, useStore } from './src/store';
 import { c, colorOf, nameOf, won } from './src/theme';
 import Unit from './src/Unit';
 
@@ -23,6 +23,7 @@ function Home() {
   const today = todayStr();
   const [selected, setSelected] = useState(today);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Tx | null>(null);
   const [settings, setSettings] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -77,9 +78,14 @@ function Home() {
                   <Text style={[s.itemAmt, { color: t.amount < 0 ? c.text : c.income }]}>{t.amount < 0 ? '−' : '+'}{won(t.amount)}<Unit size={13} /></Text>
                 </View>
                 {openId === t.id && (
-                  <Pressable onPress={() => { store.remove(t.id); setOpenId(null); }} style={s.del}>
-                    <Text style={s.delText}>삭제</Text>
-                  </Pressable>
+                  <View style={s.rowActions}>
+                    <Pressable onPress={() => { setEditing(t); setAdding(true); setOpenId(null); }} style={s.del}>
+                      <Text style={s.editText}>수정</Text>
+                    </Pressable>
+                    <Pressable onPress={() => { store.remove(t.id); setOpenId(null); }} style={s.del}>
+                      <Text style={s.delText}>삭제</Text>
+                    </Pressable>
+                  </View>
                 )}
               </Pressable>
             ))}
@@ -106,7 +112,7 @@ function Home() {
         </View>
       </ScrollView>
 
-      <Pressable onPress={() => setAdding(true)} style={[s.fab, { bottom: insets.bottom + 24 }]} accessibilityLabel="기록 추가">
+      <Pressable onPress={() => { setEditing(null); setAdding(true); }} style={[s.fab, { bottom: insets.bottom + 24 }]} accessibilityLabel="기록 추가">
         <Svg width={64} height={64} style={StyleSheet.absoluteFill}>
           <Defs>
             <LinearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
@@ -121,7 +127,11 @@ function Home() {
         </Svg>
       </Pressable>
 
-      <AddSheet visible={adding} date={selected} onClose={() => setAdding(false)} onSave={store.add} />
+      <AddSheet
+        visible={adding} date={selected} edit={editing}
+        onClose={() => { setAdding(false); setEditing(null); }}
+        onSave={(t, repeat) => (editing ? store.edit(editing.id, t) : store.add(t, repeat))}
+      />
       <SettingsSheet
         visible={settings} startDay={store.startDay} goal={store.goal} rules={store.rules}
         onChange={store.setStartDay} onGoal={store.setGoal} onRemoveRule={store.removeRule} onClose={() => setSettings(false)}
@@ -154,8 +164,10 @@ const s = StyleSheet.create({
   itemDot: { width: 10, height: 10, borderRadius: 5 },
   itemName: { flex: 1, color: c.text, fontSize: 16 },
   itemAmt: { fontSize: 16, fontVariant: ['tabular-nums'] },
-  del: { alignSelf: 'flex-end', marginTop: 10, height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: c.surfaceHi, justifyContent: 'center' },
+  rowActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 10 },
+  del: { height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: c.surfaceHi, justifyContent: 'center' },
   delText: { color: c.expense, fontSize: 14 },
+  editText: { color: c.text, fontSize: 14 },
   // 코칭 카드도 보조 정보라서 작고 가볍게 한다.
   advice: { marginTop: 24, backgroundColor: c.glass, borderWidth: 1, borderColor: c.glassLine, borderRadius: 18, paddingVertical: 13, paddingHorizontal: 16, gap: 4 },
   // 한글은 띄어쓰기에서만 줄을 바꾼다 (웹용 속성이라 타입에는 없어서 캐스팅)

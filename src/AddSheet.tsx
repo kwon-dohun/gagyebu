@@ -5,10 +5,11 @@ import { c, categories, incomeCategories, won } from './theme';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '지움'];
 
-type Props = { visible: boolean; date: string; onClose: () => void; onSave: (t: Omit<Tx, 'id'>, repeat: boolean) => void };
+type Props = { visible: boolean; date: string; edit?: Tx | null; onClose: () => void; onSave: (t: Omit<Tx, 'id'>, repeat: boolean) => void };
 
-// 금액 → 구분 칩 → 저장. 지출이 기본이고 위 토글로 용돈 입금으로 바꾼다.
-export default function AddSheet({ visible, date, onClose, onSave }: Props) {
+// 금액 → 구분 칩 → 저장. 지출이 기본이고 위 토글로 수입으로 바꾼다.
+// edit이 있으면 그 기록의 값이 채워진 수정 모드다(날짜는 그대로, '매달'은 숨김).
+export default function AddSheet({ visible, date, edit, onClose, onSave }: Props) {
   const [income, setIncome] = useState(false);
   const [digits, setDigits] = useState('');
   const [cat, setCat] = useState<string>(categories[0].id);
@@ -16,13 +17,23 @@ export default function AddSheet({ visible, date, onClose, onSave }: Props) {
   const [repeat, setRepeat] = useState(false);
 
   useEffect(() => {
-    if (visible) { setIncome(false); setDigits(''); setCat(categories[0].id); setMemo(''); setRepeat(false); }
+    if (!visible) return;
+    setRepeat(false);
+    if (edit) {
+      setIncome(edit.amount > 0);
+      setDigits(String(Math.abs(edit.amount)));
+      setCat(edit.category);
+      setMemo(edit.memo);
+    } else {
+      setIncome(false); setDigits(''); setCat(categories[0].id); setMemo('');
+    }
   }, [visible]);
 
   const press = (k: string) =>
     setDigits((d) => (k === '지움' ? d.slice(0, -1) : (d + k).replace(/^0+/, '').slice(0, 9)));
   const n = Number(digits || 0);
-  const [, m, d] = date.split('-').map(Number);
+  const when = edit ? edit.date : date;
+  const [, m, d] = when.split('-').map(Number);
   const list = income ? incomeCategories : categories;
   const rows = Array.from({ length: Math.ceil(list.length / 3) }, (_, i) => list.slice(i * 3, i * 3 + 3));
 
@@ -67,9 +78,11 @@ export default function AddSheet({ visible, date, onClose, onSave }: Props) {
 
         <View style={s.memoRow}>
           <TextInput value={memo} onChangeText={setMemo} placeholder="메모 (선택)" placeholderTextColor={c.mute} style={s.memo} />
-          <Pressable onPress={() => setRepeat((v) => !v)} style={[s.repeat, repeat && s.repeatOn]} accessibilityLabel="매달 반복">
-            <Text style={[s.repeatText, repeat && s.repeatTextOn]}>매달</Text>
-          </Pressable>
+          {!edit && (
+            <Pressable onPress={() => setRepeat((v) => !v)} style={[s.repeat, repeat && s.repeatOn]} accessibilityLabel="매달 반복">
+              <Text style={[s.repeatText, repeat && s.repeatTextOn]}>매달</Text>
+            </Pressable>
+          )}
         </View>
 
         <View style={s.pad}>
@@ -86,10 +99,10 @@ export default function AddSheet({ visible, date, onClose, onSave }: Props) {
 
         <Pressable
           disabled={n === 0}
-          onPress={() => { onSave({ amount: income ? n : -n, date, category: cat, memo: memo.trim() }, repeat); onClose(); }}
+          onPress={() => { onSave({ amount: income ? n : -n, date: when, category: cat, memo: memo.trim() }, repeat); onClose(); }}
           style={[s.save, n === 0 && { opacity: 0.35 }]}
         >
-          <Text style={s.saveText}>저장</Text>
+          <Text style={s.saveText}>{edit ? '수정' : '저장'}</Text>
         </Pressable>
       </View>
     </Modal>

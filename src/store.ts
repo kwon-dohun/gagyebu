@@ -71,9 +71,10 @@ export function useStore() {
       };
     });
   const remove = (id: string) => update((s) => ({ ...s, txs: s.txs.filter((t) => t.id !== id) }));
+  const edit = (id: string, t: Omit<Tx, 'id' | 'rid'>) => update((s) => ({ ...s, txs: s.txs.map((x) => (x.id === id ? { ...x, ...t } : x)) }));
   const setStartDay = (startDay: number) => update((s) => ({ ...s, startDay }));
   const setGoal = (goal: number) => update((s) => ({ ...s, goal }));
   const removeRule = (id: string) => update((s) => ({ ...s, rules: s.rules.filter((r) => r.id !== id) }));
 
-  return { ...state, ready, add, remove, setStartDay, setGoal, removeRule };
+  return { ...state, ready, add, remove, edit, setStartDay, setGoal, removeRule };
 }
