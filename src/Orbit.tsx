@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { c, won } from './theme';
 import Unit from './Unit';
 
@@ -26,9 +26,24 @@ const FAR_STARS = makeStars(90, 7, 0.5, 0.9, 0.25, 0.5); // 멀리: 작고 흐�
 const NEAR_STARS = makeStars(14, 21, 1.1, 1.7, 0.6, 0.95); // 가까이: 크고 밝다
 const BANDS = [{ y: -38, h: 9, o: 0.1 }, { y: -14, h: 16, o: 0.07 }, { y: 16, h: 11, o: 0.12 }, { y: 44, h: 8, o: 0.08 }];
 
+// 위성 꼬리: 위성이 12시 방향에 있다고 보고 그 뒤쪽(반시계) 75도를 조각내어 머리 쪽일수록 밝고 굵게 그린다.
+// 한 번만 계산하고, 실제 위치는 그룹 전체를 회전시켜 맞춘다.
+const TAIL_SPAN = (75 * Math.PI) / 180;
+const TAIL_N = 48;
+const TAIL = Array.from({ length: TAIL_N }, (_, i) => {
+  const a0 = -Math.PI / 2 - TAIL_SPAN * (1 - i / TAIL_N);
+  const a1 = -Math.PI / 2 - TAIL_SPAN * (1 - (i + 1) / TAIL_N);
+  const f = (i + 1) / TAIL_N;
+  return {
+    d: `M ${MID + RING * Math.cos(a0)} ${MID + RING * Math.sin(a0)} A ${RING} ${RING} 0 0 1 ${MID + RING * Math.cos(a1)} ${MID + RING * Math.sin(a1)}`,
+    o: Math.pow(f, 1.7) * 0.95,
+    w: 1 + 2.6 * f,
+  };
+});
+
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 4);
 
-// 궤도 링·점·숫자 올라가기를 한 번만 돌리는 타이머. 이 값이 바뀔 때 그려지는 건 링과 숫자뿐이다.
+// 궤도 링·위성·숫자 올라가기를 한 번만 돌리는 타이머. 이 값이 바뀔 때 그려지는 건 링과 숫자뿐이다.
 function useReveal(skip: boolean) {
   const [k, setK] = useState(skip ? 1 : 0);
   useEffect(() => {
@@ -58,6 +73,12 @@ export default function Orbit({ balance, total, elapsed, ratio }: Props) {
     if (!reduced) t.set(withTiming(1, { duration: REVEAL_MS, easing: Easing.bezier(0.23, 1, 0.32, 1) }));
   }, []);
 
+  // 궤도 전체가 3.5초 주기로 ±0.45도 아주 천천히 흔들려서 위성이 공전 중인 느낌을 준다. UI 스레드에서만 돈다.
+  const drift = useSharedValue(0.5);
+  useEffect(() => {
+    if (!reduced) drift.set(withRepeat(withTiming(1, { duration: 3500, easing: Easing.inOut(Easing.sin) }), -1, true));
+  }, []);
+
   const rP = R_MIN + (R_MAX - R_MIN) * Math.max(0, Math.min(1, ratio));
   const sizeScale = useSharedValue(rP / R_MAX);
   useEffect(() => {
@@ -69,11 +90,9 @@ export default function Orbit({ balance, total, elapsed, ratio }: Props) {
     opacity: interpolate(t.get(), [0, 0.55], [0, 1], 'clamp'),
     transform: [{ translateY: interpolate(t.get(), [0, 1], [16, 0]) }, { scale: interpolate(t.get(), [0, 1], [0.9, 1]) * sizeScale.get() }],
   }));
+  const ringStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${(drift.get() - 0.5) * 0.9}deg` }] }));
 
   const progress = (elapsed - 0.5) / total;
-  const angle = -Math.PI / 2 + progress * k * 2 * Math.PI;
-  const dx = MID + RING * Math.cos(angle);
-  const dy = MID + RING * Math.sin(angle);
   const circ = 2 * Math.PI * RING;
 
   const shown = Math.round(balance * k);
@@ -142,26 +161,33 @@ export default function Orbit({ balance, total, elapsed, ratio }: Props) {
         </Svg>
       </Animated.View>
 
-      <Svg width={SIZE} height={SIZE} style={s.layer} pointerEvents="none">
-        {Array.from({ length: total }, (_, i) => {
-          const a = -Math.PI / 2 + ((i + 0.5) / total) * 2 * Math.PI;
-          const cos = Math.cos(a);
-          const sin = Math.sin(a);
-          return (
-            <Line
-              key={i} x1={MID + (RING + 7) * cos} y1={MID + (RING + 7) * sin} x2={MID + (RING + 12) * cos} y2={MID + (RING + 12) * sin}
-              stroke={c.accent} strokeWidth={1.5} strokeLinecap="round" opacity={i < elapsed * k ? 0.85 : 0.25}
-            />
-          );
-        })}
-        <Circle cx={MID} cy={MID} r={RING} stroke={c.line} strokeWidth={1.5} fill="none" />
-        <Circle
-          cx={MID} cy={MID} r={RING} stroke={c.accent} strokeWidth={2.5} fill="none" strokeLinecap="round"
-          strokeDasharray={`${circ * progress * k} ${circ}`} rotation={-90} origin={`${MID}, ${MID}`}
-        />
-        <Circle cx={dx} cy={dy} r={17} fill={c.accent} opacity={0.22} />
-        <Circle cx={dx} cy={dy} r={9} fill={c.text} />
-      </Svg>
+      <Animated.View style={[s.layer, ringStyle]} pointerEvents="none">
+        <Svg width={SIZE} height={SIZE}>
+          <Defs>
+            <RadialGradient id="moon" cx="35%" cy="30%" r="75%">
+              <Stop offset="0" stopColor="#ffffff" />
+              <Stop offset="0.6" stopColor="#d7d3ff" />
+              <Stop offset="1" stopColor="#8f84ff" />
+            </RadialGradient>
+            <RadialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+              <Stop offset="0.2" stopColor="#b9b0ff" stopOpacity="0.55" />
+              <Stop offset="1" stopColor="#b9b0ff" stopOpacity="0" />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={MID} cy={MID} r={RING} stroke={c.line} strokeWidth={1.5} fill="none" />
+          <Circle
+            cx={MID} cy={MID} r={RING} stroke={c.accent} strokeWidth={1.5} strokeOpacity={0.45} fill="none" strokeLinecap="round"
+            strokeDasharray={`${circ * progress * k} ${circ}`} rotation={-90} origin={`${MID}, ${MID}`}
+          />
+          <G rotation={progress * k * 360} origin={`${MID}, ${MID}`}>
+            {TAIL.map((seg, i) => (
+              <Path key={i} d={seg.d} stroke="#c4bcff" strokeWidth={seg.w} strokeOpacity={seg.o} strokeLinecap="round" fill="none" />
+            ))}
+            <Circle cx={MID} cy={MID - RING} r={20} fill="url(#moonGlow)" />
+            <Circle cx={MID} cy={MID - RING} r={8.5} fill="url(#moon)" />
+          </G>
+        </Svg>
+      </Animated.View>
 
       <View style={s.center} pointerEvents="none">
         <Text style={s.label}>남은 돈</Text>
