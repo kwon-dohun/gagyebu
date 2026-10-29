@@ -44,12 +44,12 @@ const SPOTS = [
   { x: 0.82, y: 0.68, rx: 0.09, ry: 0.04, fill: '#ffffff', o: 0.16 },
 ];
 
-// 장식 위성 두 개. 궤도 크기는 같고 기울기(-16° / +14°)와 속도가 달라서 X자로 엇갈려 돈다.
+// 장식 위성 두 개. 궤도 크기는 같고, 기울기를 -21° / +6°로 좌우 대칭이 아니게 줬다. 속도도 달라서 엇갈려 돈다.
 const deg = (d: number) => (d * Math.PI) / 180;
 type MoonSpec = { id: string; rx: number; ry: number; tilt: number; phase: number; r: number; ms: number; tint: string };
 const MOONS: MoonSpec[] = [
-  { id: 'a', rx: 140, ry: 40, tilt: deg(-16), phase: 0.6, r: 7, ms: 40000, tint: '#c9c3f5' },
-  { id: 'b', rx: 140, ry: 40, tilt: deg(14), phase: 3.4, r: 3.6, ms: 24000, tint: '#ffd9b8' },
+  { id: 'a', rx: 140, ry: 40, tilt: deg(-21), phase: 0.6, r: 7, ms: 40000, tint: '#c9c3f5' },
+  { id: 'b', rx: 140, ry: 40, tilt: deg(6), phase: 3.4, r: 3.6, ms: 24000, tint: '#ffd9b8' },
 ];
 
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 4);

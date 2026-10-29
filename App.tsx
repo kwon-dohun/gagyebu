@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import AddSheet from './src/AddSheet';
 import Backdrop from './src/Backdrop';
 import Calendar from './src/Calendar';
@@ -117,13 +117,12 @@ function Home() {
       <Pressable onPress={() => setAdding(true)} style={[s.fab, { bottom: insets.bottom + 24 }]} accessibilityLabel="기록 추가">
         <Svg width={64} height={64} style={StyleSheet.absoluteFill}>
           <Defs>
-            <RadialGradient id="fab" cx="35%" cy="30%" r="75%">
-              <Stop offset="0" stopColor="#c9bfff" stopOpacity="0.8" />
-              <Stop offset="0.55" stopColor="#7d68f6" stopOpacity="0.72" />
-              <Stop offset="1" stopColor="#4b38c8" stopOpacity="0.68" />
-            </RadialGradient>
+            <LinearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#ffffff" stopOpacity="0.2" />
+              <Stop offset="0.5" stopColor="#ffffff" stopOpacity="0" />
+            </LinearGradient>
           </Defs>
-          <Circle cx={32} cy={32} r={32} fill="url(#fab)" />
+          <Circle cx={32} cy={32} r={32} fill="url(#sheen)" />
         </Svg>
         <Svg width={28} height={28} viewBox="0 0 28 28" stroke="#fff" strokeWidth={3} strokeLinecap="round" style={{ zIndex: 1 }}>
           <Path d="M14 5v18M5 14h18" />
@@ -166,5 +165,5 @@ const s = StyleSheet.create({
   adviceTitle: { color: c.text, fontSize: 18, fontWeight: '600' },
   adviceSub: { color: c.mute, fontSize: 14, lineHeight: 20 },
   adviceRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line },
-  fab: { position: 'absolute', right: 20, width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  fab: { position: 'absolute', right: 20, width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(139,124,255,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center', shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
 });
