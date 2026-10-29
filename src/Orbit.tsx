@@ -27,12 +27,13 @@ const FAR_STARS = makeStars(90, 7, 0.5, 0.9, 0.25, 0.5); // 멀리: 작고 흐�
 const NEAR_STARS = makeStars(14, 21, 1.1, 1.7, 0.6, 0.95); // 가까이: 크고 밝다
 
 // 기울어진 타원의 반쪽 호. 앞쪽(보는 사람 쪽)은 아래 반, 뒤쪽은 위 반이다.
-const half = (rx: number, ry: number, front: boolean) => {
-  const cx = Math.cos(TILT) * rx;
-  const sy = Math.sin(TILT) * rx;
+const half = (rx: number, ry: number, front: boolean, tilt = TILT) => {
+  const cx = Math.cos(tilt) * rx;
+  const sy = Math.sin(tilt) * rx;
+  const deg = (tilt * 180) / Math.PI;
   const right = `${MID + cx} ${MID + sy}`;
   const left = `${MID - cx} ${MID - sy}`;
-  return front ? `M ${right} A ${rx} ${ry} ${TILT_DEG} 0 1 ${left}` : `M ${left} A ${rx} ${ry} ${TILT_DEG} 0 1 ${right}`;
+  return front ? `M ${right} A ${rx} ${ry} ${deg} 0 1 ${left}` : `M ${left} A ${rx} ${ry} ${deg} 0 1 ${right}`;
 };
 
 // 행성 표면 무늬: 한 주기(TEX_P) 분량을 두 번 이어 그리고 옆으로 흘려서 자전처럼 보이게 한다.
@@ -141,9 +142,9 @@ export default function Orbit({ balance, ratio }: Props) {
 
   const shown = Math.round(balance * k);
   const full = (balance < 0 ? '−' : '') + won(balance);
-  // 숫자 폭이 행성 지름의 약 70%가 되게 해서 둘레에 여백을 둔다. 행성이 작아지면 같이 줄어든다.
-  const fontSize = Math.min(30, Math.floor((1.4 * rP) / (0.58 * full.length + 0.55)));
-  const a = MOONS[0];
+  // 숫자 폭이 행성 지름의 약 82%가 되게 한다. 행성이 작아지면 같이 줄어든다.
+  const fontSize = Math.min(36, Math.floor((1.64 * rP) / (0.58 * full.length + 0.55)));
+  const [a, b] = MOONS;
 
   return (
     <View style={s.wrap}>
@@ -173,6 +174,7 @@ export default function Orbit({ balance, ratio }: Props) {
       <Animated.View style={[s.layer, orbitStyle]} pointerEvents="none">
         <Svg width={SIZE} height={SIZE} style={s.abs}>
           <Path d={half(a.rx, a.ry, false)} fill="none" stroke="#ffffff" strokeOpacity={0.07} strokeWidth={1} />
+          <Path d={half(b.rx, b.ry, false, b.tilt)} fill="none" stroke="#ffffff" strokeOpacity={0.07} strokeWidth={1} />
         </Svg>
         {MOONS.map((m, i) => <Moon key={m.id} m={m} v={moonValues[i]} front={false} />)}
       </Animated.View>
@@ -242,6 +244,7 @@ export default function Orbit({ balance, ratio }: Props) {
       <Animated.View style={[s.layer, orbitStyle]} pointerEvents="none">
         <Svg width={SIZE} height={SIZE} style={s.abs}>
           <Path d={half(a.rx, a.ry, true)} fill="none" stroke="#ffffff" strokeOpacity={0.12} strokeWidth={1} />
+          <Path d={half(b.rx, b.ry, true, b.tilt)} fill="none" stroke="#ffffff" strokeOpacity={0.12} strokeWidth={1} />
         </Svg>
         {MOONS.map((m, i) => <Moon key={m.id} m={m} v={moonValues[i]} front />)}
       </Animated.View>
