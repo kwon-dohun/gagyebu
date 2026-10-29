@@ -1,0 +1,120 @@
+import { useEffect, useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Tx } from './store';
+import { c, categories, incomeCategories, won } from './theme';
+
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '지움'];
+
+type Props = { visible: boolean; date: string; onClose: () => void; onSave: (t: Omit<Tx, 'id'>) => void };
+
+// 금액 → 구분 칩 → 저장. 지출이 기본이고 위 토글로 용돈 입금으로 바꾼다.
+export default function AddSheet({ visible, date, onClose, onSave }: Props) {
+  const [income, setIncome] = useState(false);
+  const [digits, setDigits] = useState('');
+  const [cat, setCat] = useState<string>(categories[0].id);
+  const [memo, setMemo] = useState('');
+
+  useEffect(() => {
+    if (visible) { setIncome(false); setDigits(''); setCat(categories[0].id); setMemo(''); }
+  }, [visible]);
+
+  const press = (k: string) =>
+    setDigits((d) => (k === '지움' ? d.slice(0, -1) : (d + k).replace(/^0+/, '').slice(0, 9)));
+  const n = Number(digits || 0);
+  const [, m, d] = date.split('-').map(Number);
+  const list = income ? incomeCategories : categories;
+  const rows = Array.from({ length: Math.ceil(list.length / 3) }, (_, i) => list.slice(i * 3, i * 3 + 3));
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="닫기" />
+      <View style={s.sheet}>
+        <View style={s.top}>
+          <Text style={s.date}>{m}월 {d}일</Text>
+          <View style={s.toggle}>
+            {[false, true].map((v) => (
+              <Pressable key={String(v)} onPress={() => { setIncome(v); setCat((v ? incomeCategories : categories)[0].id); }} style={[s.seg, income === v && s.segOn]}>
+                <Text style={[s.segText, income === v && s.segTextOn]}>{v ? '수입' : '지출'}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        <Text style={[s.amount, { color: income ? c.income : c.text }]}>
+          {income ? '+' : '−'}{won(n)}<Text style={s.unit}> 원</Text>
+        </Text>
+
+        <View style={s.chips}>
+          {rows.map((row, i) => (
+            <View key={i} style={s.chipRow}>
+              {row.map((x) => (
+                <Pressable
+                  key={x.id}
+                  onPress={() => setCat(x.id)}
+                  style={[s.chip, cat === x.id && { backgroundColor: x.color + '30', borderColor: x.color }]}
+                >
+                  <View style={[s.chipDot, { backgroundColor: x.color }]} />
+                  <Text style={s.chipText} numberOfLines={1}>{x.name}</Text>
+                </Pressable>
+              ))}
+              {Array.from({ length: 3 - row.length }, (_, k) => (
+                <View key={'sp' + k} style={s.chip0} />
+              ))}
+            </View>
+          ))}
+        </View>
+
+        <TextInput value={memo} onChangeText={setMemo} placeholder="메모 (선택)" placeholderTextColor={c.mute} style={s.memo} />
+
+        <View style={s.pad}>
+          {[0, 1, 2, 3].map((r) => (
+            <View key={r} style={s.padRow}>
+              {KEYS.slice(r * 3, r * 3 + 3).map((k) => (
+                <Pressable key={k} onPress={() => press(k)} style={({ pressed }) => [s.key, pressed && s.keyOn]}>
+                  <Text style={[s.keyText, k === '지움' && s.keyDel]}>{k}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ))}
+        </View>
+
+        <Pressable
+          disabled={n === 0}
+          onPress={() => { onSave({ amount: income ? n : -n, date, category: cat, memo: memo.trim() }); onClose(); }}
+          style={[s.save, n === 0 && { opacity: 0.35 }]}
+        >
+          <Text style={s.saveText}>저장</Text>
+        </Pressable>
+      </View>
+    </Modal>
+  );
+}
+
+const s = StyleSheet.create({
+  scrim: { flex: 1, backgroundColor: '#000a' },
+  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 32, gap: 16 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  date: { color: c.mute, fontSize: 15 },
+  toggle: { flexDirection: 'row', backgroundColor: c.bg, borderRadius: 20, padding: 3 },
+  seg: { paddingHorizontal: 14, height: 34, borderRadius: 17, justifyContent: 'center' },
+  segOn: { backgroundColor: c.surfaceHi },
+  segText: { color: c.mute, fontSize: 14 },
+  segTextOn: { color: c.text, fontWeight: '600' },
+  amount: { fontSize: 44, fontWeight: '700', letterSpacing: -1, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  unit: { fontSize: 18, fontWeight: '400', color: c.mute },
+  chips: { gap: 8 },
+  chipRow: { flexDirection: 'row', gap: 8 },
+  chip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: c.line },
+  chip0: { flex: 1 },
+  chipDot: { width: 9, height: 9, borderRadius: 5 },
+  chipText: { color: c.text, fontSize: 15 },
+  memo: { height: 44, borderRadius: 12, backgroundColor: c.bg, color: c.text, paddingHorizontal: 14, fontSize: 15 },
+  pad: { gap: 8 },
+  padRow: { flexDirection: 'row', gap: 8 },
+  key: { flex: 1, height: 52, borderRadius: 14, backgroundColor: c.surfaceHi, alignItems: 'center', justifyContent: 'center' },
+  keyOn: { backgroundColor: c.line },
+  keyText: { color: c.text, fontSize: 22 },
+  keyDel: { fontSize: 15, color: c.mute },
+  save: { height: 54, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
+  saveText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+});
