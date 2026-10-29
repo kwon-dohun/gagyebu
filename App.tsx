@@ -37,7 +37,7 @@ function Home() {
   const dn = DAYNAME[new Date(sy, sm - 1, sd).getDay()];
   const md = (d: string) => d.slice(5).replace('-', '.');
   const b = computeBudget(store.txs, store.rules, today, cyc, store.goal);
-  const co = coach(store.txs, today, cyc, cycleOf(addDays(cyc.start, -1), store.startDay), b);
+  const hint = coach(store.txs, today, cyc, cycleOf(addDays(cyc.start, -1), store.startDay));
 
   return (
     <View style={s.root}>
@@ -87,10 +87,9 @@ function Home() {
         )}
 
         <View style={s.advice}>
-          <Text style={s.adviceTitle}>{co.title}</Text>
-          <Text style={s.adviceSub}>{co.sub}</Text>
+          {hint !== '' && <Text style={s.adviceTitle}>{hint}</Text>}
           {b.fixedUpcoming > 0 && <Text style={s.adviceSub}>정기 지출 {won(b.fixedUpcoming)}원은 한도에서 미리 뺐어요</Text>}
-          <View style={s.adviceRow}>
+          <View style={[s.adviceRow, hint === '' && b.fixedUpcoming <= 0 && s.adviceRowBare]}>
             <Text style={s.adviceSub}>이번 달 쓴 돈</Text>
             <Text style={s.adviceSub}>{won(spent)}<Unit size={14} /></Text>
           </View>
@@ -152,5 +151,6 @@ const s = StyleSheet.create({
   adviceTitle: { color: c.text, fontSize: 17, fontWeight: '600', lineHeight: 25, ...({ wordBreak: 'keep-all' } as object) },
   adviceSub: { color: c.mute, fontSize: 14, lineHeight: 20, ...({ wordBreak: 'keep-all' } as object) },
   adviceRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line },
+  adviceRowBare: { marginTop: 0, paddingTop: 0, borderTopWidth: 0 },
   fab: { position: 'absolute', right: 20, width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(139,124,255,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center', shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
 });
