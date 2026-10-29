@@ -91,15 +91,15 @@ const meals = (n: number, each = 8_000) => Array.from({ length: n }, (_, i) => t
 // 옷: 20만 원에 닿으면 말한다. 19만 9천 원은 아직 조용하다
 assert.deepEqual(hints([pay, tx('2026-10-12', -199_000, 'cloth')]), []);
 let h = hints([pay, tx('2026-10-12', -200_000, 'cloth')]);
-assert.deepEqual(h, ['옷에 200,000원 썼어요.\n옷 좀 그만 사요!']);
+assert.deepEqual(h, ['옷에 200,000원 썼어요.\n옷 좀 그만 사요! 😡']);
 // 여가: 10만 원
 assert.deepEqual(hints([pay, tx('2026-10-12', -99_000, 'fun')]), []);
-assert.deepEqual(hints([pay, tx('2026-10-12', -100_000, 'fun')]), ['여가에 100,000원 썼어요.\n그만 좀 놀아요!']);
+assert.deepEqual(hints([pay, tx('2026-10-12', -100_000, 'fun')]), ['여가에 100,000원 썼어요.\n그만 좀 놀아요! 😒']);
 // 외식: 15번째에 닿으면 말한다. 14번까지는 조용하다 (금액은 상관없다)
 assert.deepEqual(hints([pay, ...meals(14)]), []);
 h = hints([pay, ...meals(15, 10_000)]);
 assert.equal(h.length, 1);
-assert.match(h[0], /^외식에 15번, \d[\d,]*원 썼어요\.\n외식이 너무 많아요\. 이제 집에서 밥 먹어요!$/);
+assert.match(h[0], /^외식에 15번, \d[\d,]*원 썼어요\.\n외식이 너무 많아요\. 이제 집에서 밥 먹어요! 😤$/);
 // 여러 개가 걸리면 기준을 많이 넘긴 순서로: 옷 40만 원(2배) → 여가 12만 원(1.2배)
 h = hints([pay, tx('2026-10-12', -400_000, 'cloth'), tx('2026-10-14', -120_000, 'fun')]);
 assert.equal(h.length, 2);

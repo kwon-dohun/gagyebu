@@ -84,15 +84,15 @@ export function coach(txs: Tx[], today: string, cyc: Cycle): string[] {
   const hits: { score: number; text: string }[] = [];
   const meal = cur.meal;
   if (meal && meal.n >= MEAL_COUNT) {
-    hits.push({ score: meal.n / MEAL_COUNT, text: `${nameOf('meal')}에 ${meal.n}번, ${won(meal.sum)}원 썼어요.\n외식이 너무 많아요. 이제 집에서 밥 먹어요!` });
+    hits.push({ score: meal.n / MEAL_COUNT, text: `${nameOf('meal')}에 ${meal.n}번, ${won(meal.sum)}원 썼어요.\n외식이 너무 많아요. 이제 집에서 밥 먹어요! 😤` });
   }
   const cloth = cur.cloth;
   if (cloth && cloth.sum >= CLOTH_LIMIT) {
-    hits.push({ score: cloth.sum / CLOTH_LIMIT, text: `${nameOf('cloth')}에 ${won(cloth.sum)}원 썼어요.\n옷 좀 그만 사요!` });
+    hits.push({ score: cloth.sum / CLOTH_LIMIT, text: `${nameOf('cloth')}에 ${won(cloth.sum)}원 썼어요.\n옷 좀 그만 사요! 😡` });
   }
   const fun = cur.fun;
   if (fun && fun.sum >= FUN_LIMIT) {
-    hits.push({ score: fun.sum / FUN_LIMIT, text: `${nameOf('fun')}에 ${won(fun.sum)}원 썼어요.\n그만 좀 놀아요!` });
+    hits.push({ score: fun.sum / FUN_LIMIT, text: `${nameOf('fun')}에 ${won(fun.sum)}원 썼어요.\n그만 좀 놀아요! 😒` });
   }
   return hits.sort((a, b) => b.score - a.score).slice(0, 3).map((h) => h.text);
 }
