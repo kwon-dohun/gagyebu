@@ -74,7 +74,9 @@ export function useStore() {
   const edit = (id: string, t: Omit<Tx, 'id' | 'rid'>) => update((s) => ({ ...s, txs: s.txs.map((x) => (x.id === id ? { ...x, ...t } : x)) }));
   const setStartDay = (startDay: number) => update((s) => ({ ...s, startDay }));
   const setGoal = (goal: number) => update((s) => ({ ...s, goal }));
+  // 날짜가 바뀌었을 때(앱을 켜둔 채 밤을 넘긴 경우) 그날 결제일인 정기 항목을 채운다.
+  const sync = () => update((s) => applyRules(s, todayStr()));
   const removeRule = (id: string) => update((s) => ({ ...s, rules: s.rules.filter((r) => r.id !== id) }));
 
-  return { ...state, ready, add, remove, edit, setStartDay, setGoal, removeRule };
+  return { ...state, ready, add, remove, edit, setStartDay, setGoal, removeRule, sync };
 }

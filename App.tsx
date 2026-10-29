@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import AddSheet from './src/AddSheet';
@@ -20,12 +20,29 @@ const DAYNAME = ['일', '월', '화', '수', '목', '금', '토'];
 function Home() {
   const insets = useSafeAreaInsets();
   const store = useStore();
-  const today = todayStr();
+  const [today, setToday] = useState(todayStr());
+  const todayRef = useRef(today);
   const [selected, setSelected] = useState(today);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Tx | null>(null);
   const [settings, setSettings] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+
+  // 앱을 켜둔 채 날짜가 넘어가면 "오늘"과 선택한 날을 새 날짜로 옮기고 그날 정기 항목을 채운다.
+  useEffect(() => {
+    const check = () => {
+      const now = todayStr();
+      const old = todayRef.current;
+      if (now === old) return;
+      todayRef.current = now;
+      setToday(now);
+      setSelected((sel) => (sel === old ? now : sel));
+      store.sync();
+    };
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
+    const id = setInterval(check, 60_000);
+    return () => { sub.remove(); clearInterval(id); };
+  }, []);
 
   if (!store.ready) return <View style={s.root} />;
 
