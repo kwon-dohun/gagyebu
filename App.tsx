@@ -91,11 +91,11 @@ function Home() {
           {b.fixedUpcoming > 0 && <Text style={s.adviceSub}>정기 지출 {won(b.fixedUpcoming)}원은 한도에서 미리 뺐어요</Text>}
           <View style={[s.adviceRow, hint === '' && b.fixedUpcoming <= 0 && s.adviceRowBare]}>
             <Text style={s.adviceSub}>이번 달 쓴 돈</Text>
-            <Text style={s.adviceSub}>{won(spent)}<Unit size={12} /></Text>
+            <Text style={s.adviceSub}>{won(spent)}원</Text>
           </View>
           <Pressable onPress={() => setSettings(true)} style={s.adviceLine} accessibilityLabel="이번 달 목표 설정">
             <Text style={s.adviceSub}>이번 달 목표</Text>
-            <Text style={s.adviceSub}>{store.goal > 0 ? <>{won(store.goal)}<Unit size={12} /> 남기기</> : '정하기 ›'}</Text>
+            <Text style={s.adviceSub}>{store.goal > 0 ? `${won(store.goal)}원 남기기` : '정하기 ›'}</Text>
           </Pressable>
         </View>
       </ScrollView>
