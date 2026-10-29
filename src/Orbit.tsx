@@ -12,8 +12,6 @@ const R_MIN = 62; // 다 쓴 뒤의 행성 반지름
 const SKY_W = SIZE + 120; // 별 하늘은 화면 가장자리까지 번지도록 좌우로 넓게
 const SKY_H = SIZE + 60;
 const REVEAL_MS = 1200;
-const TILT_DEG = -14;
-const TILT = (TILT_DEG * Math.PI) / 180;
 
 // 별 위치는 고정 시드로 만들어서 앱을 열 때마다 같은 하늘이 나온다.
 const rng = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -27,13 +25,13 @@ const FAR_STARS = makeStars(90, 7, 0.5, 0.9, 0.25, 0.5); // 멀리: 작고 흐�
 const NEAR_STARS = makeStars(14, 21, 1.1, 1.7, 0.6, 0.95); // 가까이: 크고 밝다
 
 // 기울어진 타원의 반쪽 호. 앞쪽(보는 사람 쪽)은 아래 반, 뒤쪽은 위 반이다.
-const half = (rx: number, ry: number, front: boolean, tilt = TILT) => {
+const half = (rx: number, ry: number, front: boolean, tilt: number) => {
   const cx = Math.cos(tilt) * rx;
   const sy = Math.sin(tilt) * rx;
-  const deg = (tilt * 180) / Math.PI;
+  const rot = (tilt * 180) / Math.PI;
   const right = `${MID + cx} ${MID + sy}`;
   const left = `${MID - cx} ${MID - sy}`;
-  return front ? `M ${right} A ${rx} ${ry} ${deg} 0 1 ${left}` : `M ${left} A ${rx} ${ry} ${deg} 0 1 ${right}`;
+  return front ? `M ${right} A ${rx} ${ry} ${rot} 0 1 ${left}` : `M ${left} A ${rx} ${ry} ${rot} 0 1 ${right}`;
 };
 
 // 행성 표면 무늬: 한 주기(TEX_P) 분량을 두 번 이어 그리고 옆으로 흘려서 자전처럼 보이게 한다.
@@ -46,11 +44,12 @@ const SPOTS = [
   { x: 0.82, y: 0.68, rx: 0.09, ry: 0.04, fill: '#ffffff', o: 0.16 },
 ];
 
-// 장식 위성 두 개. 서로 다른 궤도·기울기·속도로 계속 돈다.
+// 장식 위성 두 개. 궤도 크기는 같고 기울기(-16° / +14°)와 속도가 달라서 X자로 엇갈려 돈다.
+const deg = (d: number) => (d * Math.PI) / 180;
 type MoonSpec = { id: string; rx: number; ry: number; tilt: number; phase: number; r: number; ms: number; tint: string };
 const MOONS: MoonSpec[] = [
-  { id: 'a', rx: 140, ry: 40, tilt: TILT, phase: 0.6, r: 7, ms: 40000, tint: '#c9c3f5' },
-  { id: 'b', rx: 112, ry: 22, tilt: (8 * Math.PI) / 180, phase: 3.4, r: 3.6, ms: 24000, tint: '#ffd9b8' },
+  { id: 'a', rx: 140, ry: 40, tilt: deg(-16), phase: 0.6, r: 7, ms: 40000, tint: '#c9c3f5' },
+  { id: 'b', rx: 140, ry: 40, tilt: deg(14), phase: 3.4, r: 3.6, ms: 24000, tint: '#ffd9b8' },
 ];
 
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 4);
@@ -173,7 +172,7 @@ export default function Orbit({ balance, ratio }: Props) {
 
       <Animated.View style={[s.layer, orbitStyle]} pointerEvents="none">
         <Svg width={SIZE} height={SIZE} style={s.abs}>
-          <Path d={half(a.rx, a.ry, false)} fill="none" stroke="#ffffff" strokeOpacity={0.07} strokeWidth={1} />
+          <Path d={half(a.rx, a.ry, false, a.tilt)} fill="none" stroke="#ffffff" strokeOpacity={0.07} strokeWidth={1} />
           <Path d={half(b.rx, b.ry, false, b.tilt)} fill="none" stroke="#ffffff" strokeOpacity={0.07} strokeWidth={1} />
         </Svg>
         {MOONS.map((m, i) => <Moon key={m.id} m={m} v={moonValues[i]} front={false} />)}
@@ -243,7 +242,7 @@ export default function Orbit({ balance, ratio }: Props) {
 
       <Animated.View style={[s.layer, orbitStyle]} pointerEvents="none">
         <Svg width={SIZE} height={SIZE} style={s.abs}>
-          <Path d={half(a.rx, a.ry, true)} fill="none" stroke="#ffffff" strokeOpacity={0.12} strokeWidth={1} />
+          <Path d={half(a.rx, a.ry, true, a.tilt)} fill="none" stroke="#ffffff" strokeOpacity={0.12} strokeWidth={1} />
           <Path d={half(b.rx, b.ry, true, b.tilt)} fill="none" stroke="#ffffff" strokeOpacity={0.12} strokeWidth={1} />
         </Svg>
         {MOONS.map((m, i) => <Moon key={m.id} m={m} v={moonValues[i]} front />)}
