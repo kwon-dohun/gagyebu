@@ -70,7 +70,10 @@ function Home() {
               <Pressable key={t.id} onPress={() => setOpenId(openId === t.id ? null : t.id)} style={s.item}>
                 <View style={s.itemRow}>
                   <View style={[s.itemDot, { backgroundColor: colorOf(t.category) }]} />
-                  <Text style={s.itemName} numberOfLines={1}>{t.memo || nameOf(t.category)}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.itemName} numberOfLines={1}>{t.memo || nameOf(t.category)}</Text>
+                    {t.memo ? <Text style={s.itemSub}>{nameOf(t.category)}</Text> : null}
+                  </View>
                   <Text style={[s.itemAmt, { color: t.amount < 0 ? c.text : c.income }]}>{t.amount < 0 ? '−' : '+'}{won(t.amount)}<Unit size={13} /></Text>
                 </View>
                 {openId === t.id && (
@@ -146,7 +149,8 @@ const s = StyleSheet.create({
   item: { paddingVertical: 14 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   itemDot: { width: 10, height: 10, borderRadius: 5 },
-  itemName: { flex: 1, color: c.text, fontSize: 16 },
+  itemName: { color: c.text, fontSize: 16 },
+  itemSub: { color: c.mute, fontSize: 13, marginTop: 2 },
   itemAmt: { fontSize: 16, fontVariant: ['tabular-nums'] },
   del: { alignSelf: 'flex-end', marginTop: 10, height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: c.surfaceHi, justifyContent: 'center' },
   delText: { color: c.expense, fontSize: 14 },
