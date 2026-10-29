@@ -72,26 +72,27 @@ function byCategory(txs: Tx[], from: string, to: string) {
   return m;
 }
 
-const HINT_CATS = ['meal', 'cloth', 'fun'] as const;
-const HINT_MIN = 50000;
+// 직접 정한 경고 기준: 외식은 횟수, 옷과 여가는 이번 달 쓴 돈. 정기 지출은 세지 않는다.
+const MEAL_COUNT = 15;
+const CLOTH_LIMIT = 200_000;
+const FUN_LIMIT = 100_000;
 
-// 옷·외식·여가 중 많이 쓴 옵션마다 직설적으로 한 줄씩 말한다(많이 쓴 순, 최대 3줄). 퍼센트 없이 금액만 말한다.
-// 대상: 이번 달 쓴 돈이 하루 한도의 3배(최소 5만 원)를 넘었거나, 지난달보다 5만 원 넘게 30% 이상 늘었을 때.
-export function coach(txs: Tx[], today: string, cyc: Cycle, prev: Cycle, D: number): string[] {
+// 기준에 닿은 항목마다 직설적으로 한마디 한다(기준을 많이 넘긴 순, 최대 3개).
+// 문장이 끝나면 줄을 바꾼다: 쓴 돈 → 한마디.
+export function coach(txs: Tx[], today: string, cyc: Cycle): string[] {
   const cur = byCategory(txs, cyc.start, today);
-  const old = byCategory(txs, prev.start, prev.end);
-  const hits: { sum: number; text: string }[] = [];
-  for (const id of HINT_CATS) {
-    const e = cur[id];
-    if (!e) continue;
-    const before = old[id]?.sum ?? 0;
-    const grew = before > 0 && e.sum - before >= 50000 && e.sum >= before * 1.3;
-    if (e.sum < Math.max(HINT_MIN, D * 3) && !grew) continue;
-    // 문장이 끝나면 줄을 바꾼다: 쓴 돈 → (늘었으면) 지난달 비교 → 한마디
-    const spent = id === 'meal' ? `${nameOf(id)}에 ${e.n}번, ${won(e.sum)}원 썼어요.` : `${nameOf(id)}에 ${won(e.sum)}원 썼어요.`;
-    const compare = grew ? `지난달보다 ${won(e.sum - before)}원 늘었어요.` : '';
-    const advice = id === 'meal' ? '집밥으로 바꾸면 아낄 수 있어요!' : id === 'cloth' ? '옷에 쓰는 돈을 줄일 필요가 있어요!' : '여가비를 줄일 필요가 있어요!';
-    hits.push({ sum: e.sum, text: [spent, compare, advice].filter(Boolean).join('\n') });
+  const hits: { score: number; text: string }[] = [];
+  const meal = cur.meal;
+  if (meal && meal.n >= MEAL_COUNT) {
+    hits.push({ score: meal.n / MEAL_COUNT, text: `${nameOf('meal')}에 ${meal.n}번, ${won(meal.sum)}원 썼어요.\n외식이 너무 많아요. 이제 집에서 밥 먹어요!` });
   }
-  return hits.sort((a, b) => b.sum - a.sum).slice(0, 3).map((h) => h.text);
+  const cloth = cur.cloth;
+  if (cloth && cloth.sum >= CLOTH_LIMIT) {
+    hits.push({ score: cloth.sum / CLOTH_LIMIT, text: `${nameOf('cloth')}에 ${won(cloth.sum)}원 썼어요.\n옷 좀 그만 사요!` });
+  }
+  const fun = cur.fun;
+  if (fun && fun.sum >= FUN_LIMIT) {
+    hits.push({ score: fun.sum / FUN_LIMIT, text: `${nameOf('fun')}에 ${won(fun.sum)}원 썼어요.\n그만 좀 놀아요!` });
+  }
+  return hits.sort((a, b) => b.score - a.score).slice(0, 3).map((h) => h.text);
 }

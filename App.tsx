@@ -7,7 +7,7 @@ import AddSheet from './src/AddSheet';
 import Backdrop from './src/Backdrop';
 import Calendar from './src/Calendar';
 import { coach, computeBudget, toneOf } from './src/budget';
-import { addDays, cycleDays, cycleOf, inCycle } from './src/cycle';
+import { cycleDays, cycleOf, inCycle } from './src/cycle';
 import Gauge from './src/Gauge';
 import Orbit from './src/Orbit';
 import SettingsSheet from './src/SettingsSheet';
@@ -38,7 +38,7 @@ function Home() {
   const dn = DAYNAME[new Date(sy, sm - 1, sd).getDay()];
   const md = (d: string) => d.slice(5).replace('-', '.');
   const b = computeBudget(store.txs, store.rules, today, cyc, store.goal);
-  const hints = coach(store.txs, today, cyc, cycleOf(addDays(cyc.start, -1), store.startDay), b.D);
+  const hints = coach(store.txs, today, cyc);
 
   return (
     <View style={s.root}>
@@ -101,7 +101,7 @@ function Home() {
           </View>
           {b.bonus > 0 && (
             <View style={s.adviceLine}>
-              <Text style={s.adviceSub}>뜻밖의 수입 (아낀 돈에 포함)</Text>
+              <Text style={s.adviceSub}>뜻밖의 수입</Text>
               <Text style={s.adviceSub}>+{won(b.bonus)}원</Text>
             </View>
           )}
