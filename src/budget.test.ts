@@ -25,12 +25,12 @@ assert.equal(toneOf(b), 'over');
 // 5일째에 하나도 안 쓰면 한도 50만 원 = 쓴 돈 50만 원 → 페이스 좋아요
 b = pace(base, dayN(5));
 assert.equal(b.pace, 0);
-assert.deepEqual(paceMessage(b), { lead: '페이스 좋아요. 이대로만 가요!', tail: '' });
+assert.deepEqual(paceMessage(b), { lead: '페이스 좋아요.\n이대로만 가요!', tail: '' });
 
 // 6일째도 안 쓰면 한도 60만 원, 쓴 돈 50만 원 → 10만 원을 아낄 수 있다
 b = pace(base, dayN(6));
 assert.equal(b.pace, 100_000);
-assert.deepEqual(paceMessage(b), { lead: '페이스 좋아요. 이대로만 가면 ', amount: 100_000, tail: '원을 아낄 수 있어요!' });
+assert.deepEqual(paceMessage(b), { lead: '페이스 좋아요.\n이대로만 가면 ', amount: 100_000, tail: '원을 아낄 수 있어요!' });
 assert.equal(toneOf(b), 'ok');
 
 // ── 오늘치 포함: 기록하는 즉시 쓴 만큼 줄어든다 (한도 안이어도) ──
@@ -104,9 +104,12 @@ assert.match(h[1], /여가에 130,000원 썼어요/);
 assert.match(h[1], /여가비를 줄일 필요가 있어요/);
 // 퍼센트는 말하지 않는다
 assert.ok(h.every((s) => !s.includes('%')));
+// 문장이 끝나면 줄을 바꾼다 (쓴 돈 / 한마디)
+assert.deepEqual(h[0].split('\n'), ['외식에 2번, 270,000원 썼어요.', '집밥으로 바꾸면 아낄 수 있어요!']);
 // 지난달보다 많이 늘면 늘어난 금액을 말한다
 h = hints([small, tx('2026-09-12', -50_000, 'meal'), tx('2026-10-12', -70_000, 'meal'), tx('2026-10-14', -50_000, 'meal')]);
 assert.match(h[0], /지난달보다 70,000원 늘었어요/);
+assert.equal(h[0].split('\n').length, 3); // 쓴 돈 / 지난달 비교 / 한마디
 // 조금만 썼거나 해당 옵션이 아니면 말하지 않는다
 assert.deepEqual(hints([small, tx('2026-10-12', -30_000, 'meal'), tx('2026-10-13', -400_000, 'etc')]), []);
 console.log('budget: all passed');

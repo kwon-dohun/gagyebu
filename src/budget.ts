@@ -56,8 +56,8 @@ export type PaceMsg = { lead: string; amount?: number; tail: string };
 export function paceMessage(b: Budget): PaceMsg {
   if (b.needsIncome) return { lead: '용돈을 입력하면 페이스를 알려줄게요', tail: '' };
   if (b.pace < 0) return { lead: '', amount: -b.pace, tail: '원을 아껴야 해요!' };
-  if (b.pace === 0) return { lead: '페이스 좋아요. 이대로만 가요!', tail: '' };
-  return { lead: '페이스 좋아요. 이대로만 가면 ', amount: b.pace, tail: '원을 아낄 수 있어요!' };
+  if (b.pace === 0) return { lead: '페이스 좋아요.\n이대로만 가요!', tail: '' };
+  return { lead: '페이스 좋아요.\n이대로만 가면 ', amount: b.pace, tail: '원을 아낄 수 있어요!' };
 }
 
 // 옵션별 쓴 돈과 횟수(정기 지출 제외)
@@ -87,12 +87,11 @@ export function coach(txs: Tx[], today: string, cyc: Cycle, prev: Cycle, D: numb
     const before = old[id]?.sum ?? 0;
     const grew = before > 0 && e.sum - before >= 50000 && e.sum >= before * 1.3;
     if (e.sum < Math.max(HINT_MIN, D * 3) && !grew) continue;
-    const tail = grew ? ` 지난달보다 ${won(e.sum - before)}원 늘었어요.` : '';
-    const text =
-      id === 'meal' ? `${nameOf(id)}에 ${e.n}번, ${won(e.sum)}원 썼어요.${tail} 집밥으로 바꾸면 아낄 수 있어요!`
-      : id === 'cloth' ? `${nameOf(id)}에 ${won(e.sum)}원 썼어요.${tail} 옷에 쓰는 돈을 줄일 필요가 있어요!`
-      : `${nameOf(id)}에 ${won(e.sum)}원 썼어요.${tail} 여가비를 줄일 필요가 있어요!`;
-    hits.push({ sum: e.sum, text });
+    // 문장이 끝나면 줄을 바꾼다: 쓴 돈 → (늘었으면) 지난달 비교 → 한마디
+    const spent = id === 'meal' ? `${nameOf(id)}에 ${e.n}번, ${won(e.sum)}원 썼어요.` : `${nameOf(id)}에 ${won(e.sum)}원 썼어요.`;
+    const compare = grew ? `지난달보다 ${won(e.sum - before)}원 늘었어요.` : '';
+    const advice = id === 'meal' ? '집밥으로 바꾸면 아낄 수 있어요!' : id === 'cloth' ? '옷에 쓰는 돈을 줄일 필요가 있어요!' : '여가비를 줄일 필요가 있어요!';
+    hits.push({ sum: e.sum, text: [spent, compare, advice].filter(Boolean).join('\n') });
   }
   return hits.sort((a, b) => b.sum - a.sum).slice(0, 3).map((h) => h.text);
 }

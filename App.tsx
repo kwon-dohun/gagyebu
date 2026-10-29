@@ -93,7 +93,7 @@ function Home() {
         )}
 
         <View style={s.advice}>
-          {hints.map((h) => <Text key={h} style={s.adviceTitle}>{h}</Text>)}
+          {hints.map((h, i) => <Text key={h} style={[s.adviceTitle, i > 0 && { marginTop: 8 }]}>{h}</Text>)}
           {b.fixedUpcoming > 0 && <Text style={s.adviceSub}>정기 지출 {won(b.fixedUpcoming)}원은 한도에서 미리 뺐어요</Text>}
           <View style={[s.adviceRow, hints.length === 0 && b.fixedUpcoming <= 0 && s.adviceRowBare]}>
             <Text style={s.adviceSub}>이번 달 쓴 돈</Text>
