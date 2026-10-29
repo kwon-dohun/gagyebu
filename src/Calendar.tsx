@@ -38,6 +38,9 @@ export default function Calendar({ days, txs, today, selected, onSelect }: Props
             const sel = date === selected;
             const isToday = date === today;
             const showMonth = d === 1 || date === days[0];
+            const colors = dots(date);
+            // 기록 없는 지난 날은 숫자를 흐리게 해서, 기록이 있는 날과 오늘·선택한 날이 눈에 띄게 한다.
+            const quiet = colors.length === 0 && !isToday && !sel && date <= today;
             return (
               <Pressable
                 key={j}
@@ -46,9 +49,9 @@ export default function Calendar({ days, txs, today, selected, onSelect }: Props
                 accessibilityLabel={`${m}월 ${d}일`}
               >
                 {showMonth && <Text style={s.month}>{m}월</Text>}
-                <Text style={[s.num, date > today && s.future, sel && s.numSel]}>{d}</Text>
+                <Text style={[s.num, date > today && s.future, quiet && s.quiet, sel && s.numSel]}>{d}</Text>
                 <View style={s.dots}>
-                  {dots(date).map((col, k) => (
+                  {colors.map((col, k) => (
                     <View key={k} style={[s.dot, { backgroundColor: col }]} />
                   ))}
                 </View>
@@ -62,17 +65,19 @@ export default function Calendar({ days, txs, today, selected, onSelect }: Props
 }
 
 const s = StyleSheet.create({
-  wrap: { gap: 6 },
-  row: { flexDirection: 'row', gap: 6 },
+  wrap: { gap: 8 },
+  row: { flexDirection: 'row', gap: 8 },
   week: { flex: 1, textAlign: 'center', color: c.mute, fontSize: 12, paddingBottom: 2 },
   cell: { flex: 1, height: 58 },
-  day: { backgroundColor: c.glass, borderRadius: 14, alignItems: 'center', paddingTop: 15, borderWidth: 1.5, borderColor: c.glassLine },
+  // 칸마다 테두리를 두르면 35개가 똑같이 반복돼 답답해 보인다. 테두리는 없애고 배경도 옅게 한다(오늘만 테두리).
+  day: { backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 14, alignItems: 'center', paddingTop: 15, borderWidth: 1.5, borderColor: 'transparent' },
   sel: { backgroundColor: 'rgba(139,124,255,0.22)' },
   today: { borderColor: c.accent },
   num: { color: c.text, fontSize: 15, fontVariant: ['tabular-nums'] },
   numSel: { fontWeight: '700' },
   month: { position: 'absolute', top: 4, left: 0, right: 0, textAlign: 'center', color: c.mute, fontSize: 10 },
   future: { color: c.mute },
+  quiet: { color: 'rgba(241,242,248,0.58)' },
   dots: { flexDirection: 'row', gap: 3, marginTop: 6, height: 7 },
   dot: { width: 7, height: 7, borderRadius: 4 },
 });
