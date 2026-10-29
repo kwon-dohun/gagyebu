@@ -99,12 +99,12 @@ function Home() {
             </>
           ) : adv.rest >= 0 ? (
             <>
-              <Text style={s.adviceTitle}>오늘 <Text style={{ color: c.accent }}>{won(adv.rest)}원</Text> 더 써도 돼요</Text>
+              <Text style={s.adviceTitle}>오늘 <Text style={{ color: c.accent, fontWeight: '700' }}>{won(adv.rest)}원</Text> 더 써도 돼요</Text>
               <Text style={s.adviceSub}>하루 {won(adv.limit)}원씩 쓰면 {md(cyc.next)} 용돈일까지 버텨요</Text>
             </>
           ) : (
             <>
-              <Text style={s.adviceTitle}>오늘 <Text style={{ color: c.expense }}>{won(adv.rest)}원</Text> 넘게 썼어요</Text>
+              <Text style={s.adviceTitle}>오늘 <Text style={{ color: c.expense, fontWeight: '700' }}>{won(adv.rest)}원</Text> 넘게 썼어요</Text>
               <Text style={s.adviceSub}>
                 {adv.tomorrow === null ? '내일이 용돈일이에요' : `남은 ${cyc.left - 1}일은 하루 ${won(adv.tomorrow)}원씩 쓰면 돼요`}
               </Text>
