@@ -37,7 +37,7 @@ function Home() {
   const dn = DAYNAME[new Date(sy, sm - 1, sd).getDay()];
   const md = (d: string) => d.slice(5).replace('-', '.');
   const b = computeBudget(store.txs, store.rules, today, cyc, store.goal);
-  const hint = coach(store.txs, today, cyc, cycleOf(addDays(cyc.start, -1), store.startDay));
+  const hints = coach(store.txs, today, cyc, cycleOf(addDays(cyc.start, -1), store.startDay), b.D);
 
   return (
     <View style={s.root}>
@@ -87,12 +87,18 @@ function Home() {
         )}
 
         <View style={s.advice}>
-          {hint !== '' && <Text style={s.adviceTitle}>{hint}</Text>}
+          {hints.map((h) => <Text key={h} style={s.adviceTitle}>{h}</Text>)}
           {b.fixedUpcoming > 0 && <Text style={s.adviceSub}>정기 지출 {won(b.fixedUpcoming)}원은 한도에서 미리 뺐어요</Text>}
-          <View style={[s.adviceRow, hint === '' && b.fixedUpcoming <= 0 && s.adviceRowBare]}>
+          <View style={[s.adviceRow, hints.length === 0 && b.fixedUpcoming <= 0 && s.adviceRowBare]}>
             <Text style={s.adviceSub}>이번 달 쓴 돈</Text>
             <Text style={s.adviceSub}>{won(spent)}원</Text>
           </View>
+          {b.bonus > 0 && (
+            <View style={s.adviceLine}>
+              <Text style={s.adviceSub}>뜻밖의 수입 (아낀 돈에 포함)</Text>
+              <Text style={s.adviceSub}>+{won(b.bonus)}원</Text>
+            </View>
+          )}
           <Pressable onPress={() => setSettings(true)} style={s.adviceLine} accessibilityLabel="이번 달 목표 설정">
             <Text style={s.adviceSub}>이번 달 목표</Text>
             <Text style={s.adviceSub}>{store.goal > 0 ? `${won(store.goal)}원 남기기` : '정하기 ›'}</Text>
