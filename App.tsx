@@ -52,7 +52,7 @@ function Home() {
           </Pressable>
         </View>
 
-        <Orbit balance={balance} progress={(cyc.elapsed - 0.5) / cyc.total} />
+        <Orbit balance={balance} total={cyc.total} elapsed={cyc.elapsed} ratio={balance > 0 ? balance / (balance + spent) : 0} />
 
         <View style={{ marginTop: 28 }}>
           <Calendar days={cycleDays(cyc)} txs={store.txs} today={today} selected={selected} onSelect={(d) => { setSelected(d); setOpenId(null); }} />
@@ -135,7 +135,7 @@ export default function App() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: c.bg },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 44 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 44, zIndex: 1 },
   range: { color: c.mute, fontSize: 14 },
   gear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
   dayHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 32, marginBottom: 10 },

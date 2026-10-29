@@ -1,72 +1,172 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { c, won } from './theme';
 import Unit from './Unit';
 
 const SIZE = 300;
 const MID = SIZE / 2;
 const RING = 128;
-const PLANET = 84;
-const STARS = [
-  [22, 40, 1.4], [270, 28, 1.2], [60, 250, 1.1], [250, 240, 1.5], [150, 14, 1], [18, 150, 1],
-  [286, 140, 1.1], [96, 286, 1], [210, 288, 1.2], [44, 96, 0.9], [262, 84, 0.9],
-];
+const R_MAX = 84; // 용돈 직후(남은 비율 100%)의 행성 반지름
+const R_MIN = 54; // 다 쓴 뒤의 행성 반지름
+const SKY_W = SIZE + 120; // 별 하늘은 화면 가장자리까지 번지도록 좌우로 넓게
+const SKY_H = SIZE + 60;
+const REVEAL_MS = 1200;
 
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+// 별 위치는 고정 시드로 만들어서 앱을 열 때마다 같은 하늘이 나온다.
+const rng = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const makeStars = (n: number, seed: number, rMin: number, rMax: number, oMin: number, oMax: number) => {
+  const r = rng(seed);
+  return Array.from({ length: n }, () => ({
+    x: r() * SKY_W, y: r() * SKY_H, r: rMin + r() * (rMax - rMin), o: oMin + r() * (oMax - oMin), warm: r() < 0.15,
+  }));
+};
+const FAR_STARS = makeStars(90, 7, 0.5, 0.9, 0.25, 0.5); // 멀리: 작고 흐리다
+const NEAR_STARS = makeStars(14, 21, 1.1, 1.7, 0.6, 0.95); // 가까이: 크고 밝다
+const BANDS = [{ y: -38, h: 9, o: 0.1 }, { y: -14, h: 16, o: 0.07 }, { y: 16, h: 11, o: 0.12 }, { y: 44, h: 8, o: 0.08 }];
 
-// 주기 진행도(0~1)만큼 궤도 위 점이 한 바퀴 중 어디까지 왔는지 보여준다. 처음 열 때 한 번만 쓸려간다.
-export default function Orbit({ balance, progress }: { balance: number; progress: number }) {
-  const [p, setP] = useState(0);
+const easeOut = (x: number) => 1 - Math.pow(1 - x, 4);
+
+// 궤도 링·점·숫자 올라가기를 한 번만 돌리는 타이머. 이 값이 바뀔 때 그려지는 건 링과 숫자뿐이다.
+function useReveal(skip: boolean) {
+  const [k, setK] = useState(skip ? 1 : 0);
   useEffect(() => {
+    if (skip) return;
     const t0 = Date.now();
     let raf = 0;
     const tick = () => {
-      const k = Math.min(1, (Date.now() - t0) / 1100);
-      setP(progress * easeOut(k));
-      if (k < 1) raf = requestAnimationFrame(tick);
+      const x = Math.min(1, (Date.now() - t0) / REVEAL_MS);
+      setK(easeOut(x));
+      if (x < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [progress]);
+  }, [skip]);
+  return k;
+}
 
-  const angle = -Math.PI / 2 + p * 2 * Math.PI;
+type Props = { balance: number; total: number; elapsed: number; ratio: number };
+
+// ratio: 이번 주기에 쓸 수 있던 돈 중 남은 비율(0~1). 행성 크기가 이 비율을 따라 줄어든다.
+export default function Orbit({ balance, total, elapsed, ratio }: Props) {
+  const reduced = useReducedMotion();
+  const k = useReveal(reduced);
+
+  const t = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => {
+    if (!reduced) t.set(withTiming(1, { duration: REVEAL_MS, easing: Easing.bezier(0.23, 1, 0.32, 1) }));
+  }, []);
+
+  const rP = R_MIN + (R_MAX - R_MIN) * Math.max(0, Math.min(1, ratio));
+  const sizeScale = useSharedValue(rP / R_MAX);
+  useEffect(() => {
+    sizeScale.set(withSpring(rP / R_MAX, { duration: 600, dampingRatio: 1 }));
+  }, [rP]);
+
+  const skyStyle = useAnimatedStyle(() => ({ opacity: t.get() }));
+  const planetStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(t.get(), [0, 0.55], [0, 1], 'clamp'),
+    transform: [{ translateY: interpolate(t.get(), [0, 1], [16, 0]) }, { scale: interpolate(t.get(), [0, 1], [0.9, 1]) * sizeScale.get() }],
+  }));
+
+  const progress = (elapsed - 0.5) / total;
+  const angle = -Math.PI / 2 + progress * k * 2 * Math.PI;
   const dx = MID + RING * Math.cos(angle);
   const dy = MID + RING * Math.sin(angle);
   const circ = 2 * Math.PI * RING;
-  const len = won(balance).length;
-  const fontSize = len <= 7 ? 36 : len <= 9 ? 30 : 24;
+
+  const shown = Math.round(balance * k);
+  const full = (balance < 0 ? '−' : '') + won(balance);
+  // 행성이 작아지면 숫자도 행성 안에 들어가게 글자 크기를 줄인다.
+  const fontSize = Math.min(36, Math.floor((1.9 * rP) / (0.56 * full.length + 0.6)));
 
   return (
     <View style={s.wrap}>
-      <Svg width={SIZE} height={SIZE}>
-        <Defs>
-          <RadialGradient id="planet" cx="36%" cy="30%" r="80%">
-            <Stop offset="0" stopColor="#9aa6ff" />
-            <Stop offset="0.6" stopColor="#4d46d6" />
-            <Stop offset="1" stopColor="#241a86" />
-          </RadialGradient>
-          <RadialGradient id="glow" cx="50%" cy="50%" r="50%">
-            <Stop offset="0.55" stopColor="#6d5cff" stopOpacity="0.32" />
-            <Stop offset="1" stopColor="#6d5cff" stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        {STARS.map(([x, y, r], i) => (
-          <Circle key={i} cx={x} cy={y} r={r} fill={c.text} opacity={0.35} />
-        ))}
-        <Circle cx={MID} cy={MID} r={PLANET + 44} fill="url(#glow)" />
+      <Animated.View style={[s.sky, skyStyle]} pointerEvents="none">
+        <Svg width={SKY_W} height={SKY_H}>
+          <Defs>
+            <RadialGradient id="neb1" cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor="#4a6bff" stopOpacity="0.2" />
+              <Stop offset="1" stopColor="#4a6bff" stopOpacity="0" />
+            </RadialGradient>
+            <RadialGradient id="neb2" cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor="#c04dff" stopOpacity="0.16" />
+              <Stop offset="1" stopColor="#c04dff" stopOpacity="0" />
+            </RadialGradient>
+          </Defs>
+          <Ellipse cx={SKY_W * 0.74} cy={SKY_H * 0.28} rx={100} ry={80} fill="url(#neb1)" />
+          <Ellipse cx={SKY_W * 0.26} cy={SKY_H * 0.74} rx={100} ry={80} fill="url(#neb2)" />
+          {FAR_STARS.map((st, i) => (
+            <Circle key={'f' + i} cx={st.x} cy={st.y} r={st.r} fill={st.warm ? '#ffd9b0' : '#cfd6ff'} opacity={st.o} />
+          ))}
+          {NEAR_STARS.map((st, i) => (
+            <Circle key={'n' + i} cx={st.x} cy={st.y} r={st.r} fill={st.warm ? '#ffe3c2' : '#ffffff'} opacity={st.o} />
+          ))}
+        </Svg>
+      </Animated.View>
+
+      <Animated.View style={[s.layer, planetStyle]} pointerEvents="none">
+        <Svg width={SIZE} height={SIZE}>
+          <Defs>
+            <RadialGradient id="halo" cx="50%" cy="50%" r="50%">
+              <Stop offset="0.55" stopColor="#6d5cff" stopOpacity="0.38" />
+              <Stop offset="1" stopColor="#6d5cff" stopOpacity="0" />
+            </RadialGradient>
+            <RadialGradient id="sphere" cx="34%" cy="28%" r="85%">
+              <Stop offset="0" stopColor="#a9b4ff" />
+              <Stop offset="0.55" stopColor="#5a52e0" />
+              <Stop offset="1" stopColor="#2a1f94" />
+            </RadialGradient>
+            <LinearGradient id="night" x1="0.3" y1="0.2" x2="0.95" y2="0.95">
+              <Stop offset="0.35" stopColor="#05050f" stopOpacity="0" />
+              <Stop offset="1" stopColor="#05050f" stopOpacity="0.62" />
+            </LinearGradient>
+            <LinearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor="#ffffff" stopOpacity="0.7" />
+              <Stop offset="0.5" stopColor="#ffffff" stopOpacity="0" />
+            </LinearGradient>
+            <ClipPath id="disc">
+              <Circle cx={MID} cy={MID} r={R_MAX} />
+            </ClipPath>
+          </Defs>
+          <Circle cx={MID} cy={MID} r={R_MAX + 46} fill="url(#halo)" />
+          <Circle cx={MID} cy={MID} r={R_MAX} fill="url(#sphere)" />
+          <G clipPath="url(#disc)">
+            {BANDS.map((b, i) => (
+              <Ellipse key={i} cx={MID} cy={MID + b.y} rx={R_MAX * 1.3} ry={b.h} fill="#ffffff" opacity={b.o} />
+            ))}
+            <Rect x={MID - R_MAX} y={MID - R_MAX} width={2 * R_MAX} height={2 * R_MAX} fill="url(#night)" />
+          </G>
+          <Circle cx={MID} cy={MID} r={R_MAX - 0.75} fill="none" stroke="url(#rim)" strokeWidth={1.5} />
+        </Svg>
+      </Animated.View>
+
+      <Svg width={SIZE} height={SIZE} style={s.layer} pointerEvents="none">
+        {Array.from({ length: total }, (_, i) => {
+          const a = -Math.PI / 2 + ((i + 0.5) / total) * 2 * Math.PI;
+          const cos = Math.cos(a);
+          const sin = Math.sin(a);
+          return (
+            <Line
+              key={i} x1={MID + (RING + 7) * cos} y1={MID + (RING + 7) * sin} x2={MID + (RING + 12) * cos} y2={MID + (RING + 12) * sin}
+              stroke={c.accent} strokeWidth={1.5} strokeLinecap="round" opacity={i < elapsed * k ? 0.85 : 0.25}
+            />
+          );
+        })}
         <Circle cx={MID} cy={MID} r={RING} stroke={c.line} strokeWidth={1.5} fill="none" />
         <Circle
           cx={MID} cy={MID} r={RING} stroke={c.accent} strokeWidth={2.5} fill="none" strokeLinecap="round"
-          strokeDasharray={`${circ * p} ${circ}`} rotation={-90} origin={`${MID}, ${MID}`}
+          strokeDasharray={`${circ * progress * k} ${circ}`} rotation={-90} origin={`${MID}, ${MID}`}
         />
-        <Circle cx={MID} cy={MID} r={PLANET} fill="url(#planet)" />
+        <Circle cx={dx} cy={dy} r={17} fill={c.accent} opacity={0.22} />
         <Circle cx={dx} cy={dy} r={9} fill={c.text} />
       </Svg>
+
       <View style={s.center} pointerEvents="none">
         <Text style={s.label}>남은 돈</Text>
         <Text style={[s.num, { fontSize }]} numberOfLines={1}>
-          {balance < 0 ? '−' : ''}{won(balance)}<Unit size={Math.round(fontSize * 0.5)} />
+          {shown < 0 ? '−' : ''}{won(shown)}<Unit size={Math.round(fontSize * 0.5)} />
         </Text>
       </View>
     </View>
@@ -75,6 +175,8 @@ export default function Orbit({ balance, progress }: { balance: number; progress
 
 const s = StyleSheet.create({
   wrap: { width: SIZE, height: SIZE, alignSelf: 'center' },
+  sky: { position: 'absolute', left: -(SKY_W - SIZE) / 2, top: -(SKY_H - SIZE) / 2, width: SKY_W, height: SKY_H },
+  layer: { position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE },
   center: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   label: { color: '#dfe2ff', fontSize: 14, marginBottom: 2 },
   num: { color: '#fff', fontWeight: '700', letterSpacing: -0.5 },
