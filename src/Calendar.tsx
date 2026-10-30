@@ -10,8 +10,7 @@ const dow = (s: string) => {
   return new Date(y, m - 1, d).getDay();
 };
 
-// onPrev/onNext가 없으면 그쪽 화살표는 흐리게 막힌다(지금은 앱이 항상 둘 다 넘긴다).
-type Props = { days: string[]; title: string; txs: Tx[]; today: string; selected: string; onSelect: (d: string) => void; onPrev?: () => void; onNext?: () => void };
+type Props = { days: string[]; title: string; txs: Tx[]; today: string; selected: string; onSelect: (d: string) => void; onPrev: () => void; onNext: () => void };
 
 // 주기 전체를 일~토 주 단위로 펼친다. 날짜는 숫자만, 그날 쓴 구분 색 점은 숫자 아래에 최대 3개 찍는다.
 // 좌우로 쓸어 넘기면(또는 양옆 화살표) 이전·다음 주기로 간다.
@@ -25,7 +24,7 @@ export default function Calendar({ days, title, txs, today, selected, onSelect, 
       onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onPanResponderRelease: (_, g) => {
         if (Math.abs(g.dx) < 40) return;
-        (g.dx > 0 ? nav.current.onPrev : nav.current.onNext)?.();
+        (g.dx > 0 ? nav.current.onPrev : nav.current.onNext)();
       },
     }),
   ).current;
@@ -34,20 +33,22 @@ export default function Calendar({ days, title, txs, today, selected, onSelect, 
   while (cells.length % 7) cells.push(null);
   const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 
-  const dots = (date: string) => {
-    const set = new Set<string>();
-    for (const t of txs) if (t.date === date) set.add(t.category);
-    return [...set].slice(0, 3).map(colorOf);
-  };
+  const cats = new Map<string, Set<string>>();
+  for (const t of txs) {
+    if (t.date < days[0] || t.date > days[days.length - 1]) continue;
+    if (!cats.has(t.date)) cats.set(t.date, new Set());
+    cats.get(t.date)!.add(t.category);
+  }
+  const dots = (date: string) => [...(cats.get(date) ?? [])].slice(0, 3).map(colorOf);
 
   return (
     <View style={s.wrap} {...pan.panHandlers}>
       <View style={s.head}>
-        <Pressable onPress={onPrev} disabled={!onPrev} style={[s.arrow, !onPrev && s.arrowOff]} accessibilityLabel="이전 달">
+        <Pressable onPress={onPrev} style={s.arrow} accessibilityLabel="이전 달">
           <Text style={s.arrowText}>‹</Text>
         </Pressable>
         <Text style={s.title}>{title}</Text>
-        <Pressable onPress={onNext} disabled={!onNext} style={[s.arrow, !onNext && s.arrowOff]} accessibilityLabel="다음 달">
+        <Pressable onPress={onNext} style={s.arrow} accessibilityLabel="다음 달">
           <Text style={s.arrowText}>›</Text>
         </Pressable>
       </View>
@@ -92,7 +93,6 @@ const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   title: { color: c.text, fontSize: 15, fontWeight: '600' },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  arrowOff: { opacity: 0.2 },
   arrowText: { color: c.text, fontSize: 24, lineHeight: 28 },
   row: { flexDirection: 'row', gap: 4 },
   week: { flex: 1, textAlign: 'center', color: c.mute, fontSize: 12, paddingBottom: 4 },

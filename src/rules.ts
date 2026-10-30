@@ -21,16 +21,15 @@ function* monthlyDues(day: number, from: string, to: string) {
 export const dueDates = (r: Rule, today: string) =>
   [...monthlyDues(r.day, r.posted, today)].filter((d) => d > r.posted && d <= today);
 
-// today 다음날 ~ before 전날 사이에 예정된 수입(inc)과 지출(exp). 둘 다 양수로 돌려준다.
-export function upcoming(rules: Rule[], today: string, before: string) {
-  let inc = 0;
+// today 다음날 ~ before 전날 사이에 아직 기록되지 않은(posted 이후) 정기 지출 합. 양수로 돌려준다.
+// posted 이전 결제일은 이미 기록(tx)으로 들어가 있으니 여기서 또 세면 한도에서 두 번 빠진다.
+export function upcomingExpense(rules: Rule[], today: string, before: string) {
   let exp = 0;
   for (const r of rules) {
+    if (r.amount >= 0) continue;
     for (const d of monthlyDues(r.day, today, before)) {
-      if (d <= today || d >= before) continue;
-      if (r.amount > 0) inc += r.amount;
-      else exp -= r.amount;
+      if (d > today && d < before && d > r.posted) exp -= r.amount;
     }
   }
-  return { inc, exp };
+  return exp;
 }

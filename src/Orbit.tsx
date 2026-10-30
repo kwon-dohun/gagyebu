@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, SharedValue, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -123,7 +123,7 @@ function Twinkle({ x, y, r, seed, still }: { x: number; y: number; r: number; se
 
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 4);
 
-// 숫자 올라가기를 한 번만 돌리는 타이머. 이 값이 바뀔 때 다시 그려지는 건 숫자뿐이다.
+// 숫자 올라가기를 한 번만 돌리는 타이머. CountUp 안에서만 써서, 매 프레임 다시 그려지는 건 숫자뿐이다.
 function useCountUp(skip: boolean) {
   const [k, setK] = useState(skip ? 1 : 0);
   useEffect(() => {
@@ -139,6 +139,15 @@ function useCountUp(skip: boolean) {
     return () => cancelAnimationFrame(raf);
   }, [skip]);
   return k;
+}
+
+function CountUp({ value, fontSize, skip }: { value: number; fontSize: number; skip: boolean }) {
+  const shown = Math.round(value * useCountUp(skip));
+  return (
+    <Text style={[s.num, { fontSize }]} numberOfLines={1}>
+      {shown < 0 ? '−' : ''}{won(shown)}<Unit size={Math.round(fontSize * 0.5)} />
+    </Text>
+  );
 }
 
 // 위성 하나를 앞 또는 뒤 레이어에 그린다. 행성 뒤로 갈 땐 뒤 레이어 쪽만 보여서 행성에 가려진다.
@@ -177,9 +186,8 @@ function Moon({ m, v, front }: { m: MoonSpec; v: SharedValue<number>; front: boo
 type Props = { balance: number; ratio: number };
 
 // ratio: 이번 주기에 쓸 수 있던 돈 중 남은 비율(0~1). 행성 크기가 이 비율을 따라 줄어든다.
-export default function Orbit({ balance, ratio }: Props) {
+function Orbit({ balance, ratio }: Props) {
   const reduced = useReducedMotion();
-  const k = useCountUp(reduced);
 
   const t = useSharedValue(reduced ? 1 : 0);
   const spin = useSharedValue(0);
@@ -208,7 +216,6 @@ export default function Orbit({ balance, ratio }: Props) {
   const orbitStyle = useAnimatedStyle(() => ({ opacity: interpolate(t.get(), [0.3, 1], [0, 1], 'clamp') }));
   const texStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -spin.get() * TEX_P }] }));
 
-  const shown = Math.round(balance * k);
   const full = (balance < 0 ? '−' : '') + won(balance);
   // 숫자 폭이 행성 지름의 약 82%가 되게 한다. 행성이 작아지면 같이 줄어든다.
   const fontSize = Math.min(36, Math.floor((1.64 * rP) / (0.58 * full.length + 0.55)));
@@ -338,14 +345,14 @@ export default function Orbit({ balance, ratio }: Props) {
       <View style={s.center} pointerEvents="none">
         <View>
           <Text style={s.label}>남은 돈</Text>
-          <Text style={[s.num, { fontSize }]} numberOfLines={1}>
-            {shown < 0 ? '−' : ''}{won(shown)}<Unit size={Math.round(fontSize * 0.5)} />
-          </Text>
+          <CountUp value={balance} fontSize={fontSize} skip={reduced} />
         </View>
       </View>
     </View>
   );
 }
+
+export default memo(Orbit);
 
 const s = StyleSheet.create({
   // 위쪽 여백을 늘려 쌍둥이자리·행성·처녀자리가 위아래로 숨 쉴 공간을 준다(처녀자리 맨 아래 별이 계기판에 닿지 않게 아래도 조금).

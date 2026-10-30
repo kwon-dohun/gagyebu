@@ -76,6 +76,12 @@ b = pace([pay], START, [futureRule]);
 assert.equal(b.D, 99_000); // (3,100,000 − 31,000) ÷ 31
 assert.equal(b.fixedUpcoming, 31_000);
 
+// 미래 날짜로 '매달'을 켜고 처음 저장한 지출은 기록과 정기 예정에 두 번 잡히면 안 된다 (한 번만 뺀다)
+const netflixRule: Rule = { id: 'r9', amount: -31_000, day: 25, category: 'etc', memo: '넷플릭스', posted: '2026-10-25' };
+b = pace([pay, tx('2026-10-25', -31_000, 'etc', 'r9')], '2026-10-20', [netflixRule]);
+assert.equal(b.D, 99_000);
+assert.equal(b.fixedUpcoming, 31_000);
+
 // ── 미래 날짜로 적어둔 계획 지출: 한도에서 미리 빼고, 그날이 와도 날마다 쓰는 돈에는 세지 않는다 ──
 const ticket = tx(dayN(20), -310_000, 'fun', 'planned'); // 20일째 공연 예매(계획)
 b = pace([pay, ticket], dayN(5));

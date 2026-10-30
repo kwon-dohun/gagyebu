@@ -43,8 +43,13 @@ export function useStore() {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         if (!raw) return;
-        const loaded = migrate({ ...empty, ...JSON.parse(raw) } as State);
-        const next = applyRules(loaded, todayStr());
+        let parsed: State;
+        try {
+          parsed = { ...empty, ...JSON.parse(raw) };
+        } catch {
+          return AsyncStorage.setItem(KEY + '.broken', raw); // 빈 상태로 시작하되, 읽지 못한 원본은 남겨둔다
+        }
+        const next = applyRules(migrate(parsed), todayStr());
         setState(next);
         AsyncStorage.setItem(KEY, JSON.stringify(next));
       })

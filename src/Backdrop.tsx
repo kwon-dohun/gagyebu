@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -7,7 +8,7 @@ const rng = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 21474
 const r = rng(42);
 const DUST = Array.from({ length: 70 }, () => ({ x: r(), y: r(), s: 0.4 + r() * 0.6, o: 0.12 + r() * 0.22 }));
 
-export default function Backdrop() {
+export default memo(function Backdrop() {
   const { width, height } = useWindowDimensions();
   return (
     <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -24,4 +25,4 @@ export default function Backdrop() {
       ))}
     </Svg>
   );
-}
+});

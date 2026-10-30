@@ -1,5 +1,5 @@
 import { Cycle, addDays } from './cycle';
-import { Rule, upcoming } from './rules';
+import { Rule, upcomingExpense } from './rules';
 import type { Tx } from './store';
 import { nameOf, won } from './theme';
 
@@ -41,12 +41,12 @@ export function computeBudget(txs: Tx[], rules: Rule[], today: string, cyc: Cycl
       if (t.date === today) todayVar -= t.amount;
     }
   }
-  const up = upcoming(rules, today, cyc.next);
+  const upExp = upcomingExpense(rules, today, cyc.next);
   // 이번 달 쓸 수 있는 돈 = 이월 + 용돈 − 정기·계획 지출(나간 것+예정) − 남길 돈
-  const pool = carry + baseIn - fixedOut - up.exp - plannedAhead - goal;
+  const pool = carry + baseIn - fixedOut - upExp - plannedAhead - goal;
   const D = Math.max(0, Math.floor(pool / cyc.total));
   const pace = D * cyc.elapsed - varSpent + bonus;
-  return { D, pace, todayVar, varSpent, bonus, fixedUpcoming: up.exp + plannedAhead, needsIncome: carry + baseIn <= 0 };
+  return { D, pace, todayVar, varSpent, bonus, fixedUpcoming: upExp + plannedAhead, needsIncome: carry + baseIn <= 0 };
 }
 
 export type Tone = 'ok' | 'warn' | 'over';
