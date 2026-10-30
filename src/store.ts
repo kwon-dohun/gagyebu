@@ -60,14 +60,16 @@ export function useStore() {
   }, []);
 
   // repeat이면 이 기록을 정기 항목의 첫 회차로 보고, 자동 입력은 다음 달부터 시작한다.
+  // 미래 날짜로 적은 지출은 계획 지출('planned')이라 한도에서 미리 빼고, 그날이 와도 날마다 쓰는 돈에는 세지 않는다.
   const add = (t: Omit<Tx, 'id' | 'rid'>, repeat = false) =>
     update((s) => {
       const id = newId();
-      const rid = repeat ? newId() : undefined;
+      const ruleId = repeat ? newId() : undefined;
+      const rid = ruleId ?? (t.amount < 0 && t.date > todayStr() ? 'planned' : undefined);
       return {
         ...s,
         txs: [...s.txs, { ...t, id, rid }],
-        rules: rid ? [...s.rules, { id: rid, amount: t.amount, day: Number(t.date.slice(8)), category: t.category, memo: t.memo, posted: t.date }] : s.rules,
+        rules: ruleId ? [...s.rules, { id: ruleId, amount: t.amount, day: Number(t.date.slice(8)), category: t.category, memo: t.memo, posted: t.date }] : s.rules,
       };
     });
   const remove = (id: string) => update((s) => ({ ...s, txs: s.txs.filter((t) => t.id !== id) }));

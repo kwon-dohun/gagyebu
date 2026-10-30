@@ -76,6 +76,26 @@ b = pace([pay], START, [futureRule]);
 assert.equal(b.D, 99_000); // (3,100,000 − 31,000) ÷ 31
 assert.equal(b.fixedUpcoming, 31_000);
 
+// ── 미래 날짜로 적어둔 계획 지출: 한도에서 미리 빼고, 그날이 와도 날마다 쓰는 돈에는 세지 않는다 ──
+const ticket = tx(dayN(20), -310_000, 'fun', 'planned'); // 20일째 공연 예매(계획)
+b = pace([pay, ticket], dayN(5));
+assert.equal(b.D, 90_000); // (3,100,000 − 310,000) ÷ 31
+assert.equal(b.fixedUpcoming, 310_000);
+assert.equal(b.varSpent, 0);
+// 그날이 되어도(rid가 planned) 날마다 쓰는 돈이 아니라서 한도는 그대로, 쓴 돈에도 안 센다
+b = pace([pay, ticket], dayN(21));
+assert.equal(b.D, 90_000);
+assert.equal(b.varSpent, 0);
+assert.equal(b.fixedUpcoming, 0);
+// rid 없이 미래 날짜로 들어있는 예전 기록도 아직 안 온 지출이면 미리 뺀다
+b = pace([pay, tx(dayN(20), -310_000, 'fun')], dayN(5));
+assert.equal(b.D, 90_000);
+// 미래 날짜의 수입은 그날이 오기 전엔 계산에 안 넣는다. 다음 주기(이번 주기가 끝난 뒤) 날짜의 지출도 안 넣는다
+b = pace([pay, tx(dayN(20), 500_000, 'job'), tx(addDays(at(START).end, 3), -400_000, 'fun', 'planned')], dayN(5));
+assert.equal(b.D, 100_000);
+assert.equal(b.bonus, 0);
+assert.equal(b.fixedUpcoming, 0);
+
 // 남길 돈 목표는 한도를 줄인다
 assert.equal(pace([pay], START, [], 310_000).D, 90_000);
 

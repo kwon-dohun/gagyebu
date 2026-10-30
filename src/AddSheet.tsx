@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Tx } from './store';
+import { Tx, todayStr } from './store';
 import { c, categories, incomeCategories, won } from './theme';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '지움'];
@@ -42,7 +42,7 @@ export default function AddSheet({ visible, date, edit, onClose, onSave }: Props
       <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="닫기" />
       <View style={s.sheet}>
         <View style={s.top}>
-          <Text style={s.date}>{m}월 {d}일</Text>
+          <Text style={s.date}>{m}월 {d}일{when > todayStr() ? ' · 예정' : ''}</Text>
           <View style={s.toggle}>
             {[false, true].map((v) => (
               <Pressable key={String(v)} onPress={() => { setIncome(v); setCat((v ? incomeCategories : categories)[0].id); }} style={[s.seg, income === v && s.segOn]}>

@@ -47,8 +47,9 @@ function Home() {
   if (!store.ready) return <View style={s.root} />;
 
   const cyc = cycleOf(today, store.startDay);
-  const balance = store.txs.reduce((a, t) => a + t.amount, 0);
-  const spent = -store.txs.filter((t) => t.amount < 0 && inCycle(t.date, cyc)).reduce((a, t) => a + t.amount, 0);
+  // 아직 안 온 날짜(예정)의 기록은 남은 돈과 쓴 돈에 넣지 않는다. 한도에서 따로 미리 뺀다.
+  const balance = store.txs.filter((t) => t.date <= today).reduce((a, t) => a + t.amount, 0);
+  const spent = -store.txs.filter((t) => t.amount < 0 && t.date <= today && inCycle(t.date, cyc)).reduce((a, t) => a + t.amount, 0);
   const day = store.txs.filter((t) => t.date === selected);
   const daySum = day.reduce((a, t) => a + t.amount, 0);
   const [sy, sm, sd] = selected.split('-').map(Number);
@@ -80,7 +81,7 @@ function Home() {
         </View>
 
         <View style={s.dayHead}>
-          <Text style={s.dayTitle}>{sm}월 {sd}일 ({dn})</Text>
+          <Text style={s.dayTitle}>{sm}월 {sd}일 ({dn}){selected > today ? ' · 예정' : ''}</Text>
           {day.length > 0 && <Text style={[s.daySum, { color: daySum < 0 ? c.expense : c.income }]}>{daySum < 0 ? '−' : '+'}{won(daySum)}<Unit size={13} /></Text>}
         </View>
         {day.length === 0 ? (
@@ -111,7 +112,7 @@ function Home() {
 
         <View style={s.advice}>
           {hints.map((h, i) => <Text key={h} style={[s.adviceTitle, i > 0 && { marginTop: 8 }]}>{h}</Text>)}
-          {b.fixedUpcoming > 0 && <Text style={s.adviceSub}>정기 지출 {won(b.fixedUpcoming)}원은 한도에서 미리 뺐어요</Text>}
+          {b.fixedUpcoming > 0 && <Text style={s.adviceSub}>예정된 지출 {won(b.fixedUpcoming)}원은 한도에서 미리 뺐어요</Text>}
           <View style={[s.adviceRow, hints.length === 0 && b.fixedUpcoming <= 0 && s.adviceRowBare]}>
             <Text style={s.adviceSub}>이번 달 쓴 돈</Text>
             <Text style={s.adviceSub}>{won(spent)}원</Text>
