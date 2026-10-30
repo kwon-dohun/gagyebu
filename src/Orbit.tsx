@@ -31,7 +31,7 @@ type Constellation = { name: string; x: number; y: number; stars: [number, numbe
 const CONSTELLATIONS: Constellation[] = [
   {
     // 참고 도안(가로로 누운 두 쌍둥이)을 0.27배로 옮겼다. 머리 별은 왼쪽(밝은 두 별), 몸통은 오른쪽으로 길게 평행하게 뻗는다.
-    name: '쌍둥이자리', x: 36, y: 30,
+    name: '쌍둥이자리', x: 36, y: 18, // 히어로 전체를 24px 내렸으니 순수하게는 12px만 아래로 간 셈
     stars: [
       [38.9, 0, 2.0], [4.9, 24.3, 2.2], [29.4, 23.0, 1.7], [20.0, 39.2, 1.4], [11.3, 47.3, 1.7], [0, 45.9, 2.4], [7.8, 61.3, 1.5], [35.9, 62.1, 1.6],
       [54.8, 60.5, 1.5], [88.0, 64.8, 2.0], [47.0, 84.5, 1.6], [88.3, 85.1, 1.8], [64.5, 32.9, 1.6], [90.2, 33.5, 1.5], [98.6, 28.1, 1.5], [89.4, 46.2, 1.5],
@@ -41,7 +41,7 @@ const CONSTELLATIONS: Constellation[] = [
   },
   {
     // 참고 도안을 0.30배로 옮겼다. 위쪽 Y 가지, 큰 별에서 스피카(가장 밝음)로 내려오는 줄기, 왼쪽 긴 팔, 아래 꼬리.
-    name: '처녀자리', x: SKY_W - 28 - 92, y: 215, // 계기판에 가리지 않는 높이
+    name: '처녀자리', x: SKY_W - 28 - 92, y: 231, // 히어로를 24px 내린 위에 16px 더: 쌍둥이(+12) < 행성(+24) < 처녀(+40)
     stars: [
       [45.9, 0, 1.8], [54.3, 16.2, 1.4], [66.9, 25.2, 2.1], [91.5, 3.6, 1.8], [78.6, 18.6, 1.3], [35.4, 35.1, 1.5], [20.7, 34.8, 1.4],
       [0, 42.6, 1.7], [53.1, 42.3, 1.5], [49.8, 56.7, 2.6], [25.5, 64.2, 1.7], [21.6, 55.2, 1.2], [8.4, 60.3, 1.5],
@@ -348,8 +348,8 @@ export default function Orbit({ balance, ratio }: Props) {
 }
 
 const s = StyleSheet.create({
-  // 기울어진 궤도라 실제 그림은 세로로 납작하다. 위아래 빈 공간을 당겨 달력이 첫 화면에 더 들어오게 한다.
-  wrap: { width: SIZE, height: SIZE, alignSelf: 'center', marginVertical: -8 },
+  // 위쪽 여백을 늘려 쌍둥이자리·행성·처녀자리가 위아래로 숨 쉴 공간을 준다(처녀자리 맨 아래 별이 계기판에 닿지 않게 아래도 조금).
+  wrap: { width: SIZE, height: SIZE, alignSelf: 'center', marginTop: 16, marginBottom: 4 },
   sky: { position: 'absolute', left: -(SKY_W - SIZE) / 2, top: -(SKY_H - SIZE) / 2, width: SKY_W, height: SKY_H },
   layer: { position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE },
   abs: { position: 'absolute', left: 0, top: 0 },

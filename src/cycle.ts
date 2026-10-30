@@ -35,3 +35,11 @@ export const cycleDays = (c: Cycle) =>
 export const inCycle = (date: string, c: Cycle) => date >= c.start && date <= c.end;
 
 export const addDays = (date: string, n: number) => toStr(toMs(date) + n * DAY);
+
+// 주기를 n칸 앞(+)·뒤(−)로 옮긴다. 달력을 좌우로 넘길 때 쓴다.
+export function shiftCycle(c: Cycle, startDay: number, n: number): Cycle {
+  let cur = c;
+  for (; n > 0; n--) cur = cycleOf(cur.next, startDay);
+  for (; n < 0; n++) cur = cycleOf(addDays(cur.start, -1), startDay);
+  return cur;
+}

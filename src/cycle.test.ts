@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { addDays, cycleDays, cycleOf, inCycle } from './cycle';
+import { addDays, cycleDays, cycleOf, inCycle, shiftCycle } from './cycle';
 
 // 시작일 당일: 새 주기의 1일차
 let c = cycleOf('2026-10-10', 10);
@@ -33,4 +33,11 @@ assert.deepEqual([days[0], days[22], days[30]], ['2026-10-10', '2026-11-01', '20
 assert.equal(cycleOf('2026-10-30', 10).next, '2026-11-10');
 assert.equal(addDays('2026-10-10', -1), '2026-10-09');
 assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+// 주기 넘기기: 10.10 시작 기준 한 칸 뒤는 9.10~10.09, 두 칸 뒤는 8.10~9.09, 한 칸 앞은 11.10~12.09
+const cur = cycleOf('2026-10-30', 10);
+assert.equal(shiftCycle(cur, 10, -1).start, '2026-09-10');
+assert.equal(shiftCycle(cur, 10, -1).end, '2026-10-09');
+assert.equal(shiftCycle(cur, 10, -2).start, '2026-08-10');
+assert.equal(shiftCycle(cur, 10, 1).end, '2026-12-09');
+assert.equal(shiftCycle(cur, 10, 0).start, cur.start);
 console.log('cycle: all passed');

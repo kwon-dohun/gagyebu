@@ -7,7 +7,7 @@ import AddSheet from './src/AddSheet';
 import Backdrop from './src/Backdrop';
 import Calendar from './src/Calendar';
 import { coach, computeBudget, toneOf } from './src/budget';
-import { cycleDays, cycleOf, inCycle } from './src/cycle';
+import { cycleDays, cycleOf, inCycle, shiftCycle } from './src/cycle';
 import Gauge from './src/Gauge';
 import Orbit from './src/Orbit';
 import SettingsSheet from './src/SettingsSheet';
@@ -27,6 +27,7 @@ function Home() {
   const [editing, setEditing] = useState<Tx | null>(null);
   const [settings, setSettings] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [view, setView] = useState(0); // 달력이 보여주는 주기: 0 = 이번 주기, −1 = 지난 주기, +1 = 다음 주기
 
   // 앱을 켜둔 채 날짜가 넘어가면 "오늘"과 선택한 날을 새 날짜로 옮기고 그날 정기 항목을 채운다.
   useEffect(() => {
@@ -55,6 +56,15 @@ function Home() {
   const [sy, sm, sd] = selected.split('-').map(Number);
   const dn = DAYNAME[new Date(sy, sm - 1, sd).getDay()];
   const md = (d: string) => d.slice(5).replace('-', '.');
+  // 기록이 있는 가장 오래된 주기까지 뒤로, 다음 주기까지 앞으로 넘길 수 있다(미리 적어둔 계획 지출 때문에 다음 주기는 열어둔다).
+  const vc = shiftCycle(cyc, store.startDay, view);
+  const canPrev = store.txs.some((t) => t.date < vc.start);
+  const go = (n: number) => {
+    const nc = shiftCycle(cyc, store.startDay, view + n);
+    setView(view + n);
+    setSelected(inCycle(today, nc) ? today : nc.start);
+    setOpenId(null);
+  };
   const b = computeBudget(store.txs, store.rules, today, cyc, store.goal);
   const hints = coach(store.txs, today, cyc);
 
@@ -77,7 +87,11 @@ function Home() {
         <Gauge b={b} tone={toneOf(b)} />
 
         <View style={{ marginTop: 24 }}>
-          <Calendar days={cycleDays(cyc)} txs={store.txs} today={today} selected={selected} onSelect={(d) => { setSelected(d); setOpenId(null); }} />
+          <Calendar
+            days={cycleDays(vc)} title={`${md(vc.start)} – ${md(vc.end)}`} txs={store.txs} today={today} selected={selected}
+            onSelect={(d) => { setSelected(d); setOpenId(null); }}
+            onPrev={canPrev ? () => go(-1) : undefined} onNext={view < 1 ? () => go(1) : undefined}
+          />
         </View>
 
         <View style={s.dayHead}>
