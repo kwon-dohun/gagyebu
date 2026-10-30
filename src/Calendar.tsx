@@ -10,7 +10,7 @@ const dow = (s: string) => {
   return new Date(y, m - 1, d).getDay();
 };
 
-// onPrev/onNext가 없으면 그쪽으로는 더 못 넘긴다(기록이 시작되기 전, 다음 주기 너머).
+// onPrev/onNext가 없으면 그쪽 화살표는 흐리게 막힌다(지금은 앱이 항상 둘 다 넘긴다).
 type Props = { days: string[]; title: string; txs: Tx[]; today: string; selected: string; onSelect: (d: string) => void; onPrev?: () => void; onNext?: () => void };
 
 // 주기 전체를 일~토 주 단위로 펼친다. 날짜는 숫자만, 그날 쓴 구분 색 점은 숫자 아래에 최대 3개 찍는다.

@@ -56,9 +56,8 @@ function Home() {
   const [sy, sm, sd] = selected.split('-').map(Number);
   const dn = DAYNAME[new Date(sy, sm - 1, sd).getDay()];
   const md = (d: string) => d.slice(5).replace('-', '.');
-  // 기록이 있는 가장 오래된 주기까지 뒤로, 다음 주기까지 앞으로 넘길 수 있다(미리 적어둔 계획 지출 때문에 다음 주기는 열어둔다).
+  // 앞뒤 어느 쪽으로든 끝없이 넘긴다(날짜는 그때그때 계산하니 미리 만들어둘 게 없다).
   const vc = shiftCycle(cyc, store.startDay, view);
-  const canPrev = store.txs.some((t) => t.date < vc.start);
   const go = (n: number) => {
     const nc = shiftCycle(cyc, store.startDay, view + n);
     setView(view + n);
@@ -90,7 +89,7 @@ function Home() {
           <Calendar
             days={cycleDays(vc)} title={`${md(vc.start)} – ${md(vc.end)}`} txs={store.txs} today={today} selected={selected}
             onSelect={(d) => { setSelected(d); setOpenId(null); }}
-            onPrev={canPrev ? () => go(-1) : undefined} onNext={view < 1 ? () => go(1) : undefined}
+            onPrev={() => go(-1)} onNext={() => go(1)}
           />
         </View>
 
