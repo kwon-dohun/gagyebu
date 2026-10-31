@@ -70,7 +70,7 @@ function Home() {
   return (
     <View style={s.root}>
       <Backdrop />
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 120, paddingHorizontal: 16 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: Math.max(4, insets.top - 4), paddingBottom: insets.bottom + 120, paddingHorizontal: 16 }}>
         <View style={s.header}>
           <Text style={s.range}>{md(cyc.start)} – {md(cyc.end)} · 용돈일까지 {cyc.left}일</Text>
           <Pressable onPress={() => setSettings(true)} style={s.gear} accessibilityLabel="설정">
@@ -183,7 +183,7 @@ export default function App() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: c.bg },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 44, zIndex: 1 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 44, marginBottom: 12, zIndex: 1 },
   range: { color: c.mute, fontSize: 14 },
   gear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
   dayHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 32, marginBottom: 10 },
