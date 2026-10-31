@@ -128,7 +128,8 @@ const s = StyleSheet.create({
   chipDot: { width: 9, height: 9, borderRadius: 5 },
   chipText: { color: c.text, fontSize: 15 },
   memoRow: { flexDirection: 'row', gap: 8 },
-  memo: { flex: 1, height: 44, borderRadius: 12, backgroundColor: c.bg, color: c.text, paddingHorizontal: 14, fontSize: 15 },
+  // 16px 미만이면 아이폰 사파리가 입력칸을 누를 때 화면을 확대한다.
+  memo: { flex: 1, height: 44, borderRadius: 12, backgroundColor: c.bg, color: c.text, paddingHorizontal: 14, fontSize: 16 },
   repeat: { height: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center' },
   repeatOn: { backgroundColor: c.accent + '30', borderColor: c.accent },
   repeatText: { color: c.mute, fontSize: 15 },
