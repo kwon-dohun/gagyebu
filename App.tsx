@@ -28,6 +28,7 @@ function Home() {
   const [settings, setSettings] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [view, setView] = useState(0); // 달력이 보여주는 주기: 0 = 이번 주기, −1 = 지난 주기, +1 = 다음 주기
+  const viewRef = useRef(0); // 넘기기가 연달아 와도(다시 그리기 전) 마지막 값에서 이어 넘기도록
 
   // 앱을 켜둔 채 날짜가 넘어가면 "오늘"과 선택한 날을 새 날짜로 옮기고 그날 정기 항목을 채운다.
   useEffect(() => {
@@ -59,8 +60,9 @@ function Home() {
   // 앞뒤 어느 쪽으로든 끝없이 넘긴다(날짜는 그때그때 계산하니 미리 만들어둘 게 없다).
   const vc = shiftCycle(cyc, store.startDay, view);
   const go = (n: number) => {
-    const nc = shiftCycle(cyc, store.startDay, view + n);
-    setView(view + n);
+    const v = (viewRef.current += n);
+    const nc = shiftCycle(cyc, store.startDay, v);
+    setView(v);
     setSelected(inCycle(today, nc) ? today : nc.start);
     setOpenId(null);
   };
@@ -88,7 +90,7 @@ function Home() {
 
         <View style={{ marginTop: 24 }}>
           <Calendar
-            days={cycleDays(vc)} title={`${md(vc.start)} – ${md(vc.end)}`} txs={store.txs} today={today} selected={selected}
+            pages={[-1, 0, 1].map((n) => cycleDays(shiftCycle(cyc, store.startDay, view + n)))} title={`${md(vc.start)} – ${md(vc.end)}`} txs={store.txs} today={today} selected={selected}
             onSelect={(d) => { setSelected(d); setOpenId(null); }}
             onPrev={() => go(-1)} onNext={() => go(1)}
           />
