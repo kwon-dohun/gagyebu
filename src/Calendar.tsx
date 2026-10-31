@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tx } from './store';
 import { c, colorOf } from './theme';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+// 웹: 세로 스크롤은 브라우저가, 가로 끌기는 우리가 맡는다.
+const TOUCH = { touchAction: 'pan-y' } as object;
 
 const dow = (s: string) => {
   const [y, m, d] = s.split('-').map(Number);
@@ -14,32 +16,50 @@ const dow = (s: string) => {
 type Props = { pages: string[][]; title: string; txs: Tx[]; today: string; selected: string; onSelect: (d: string) => void; onPrev: () => void; onNext: () => void };
 
 // 주기 전체를 일~토 주 단위로 펼친다. 날짜는 숫자만, 그날 쓴 구분 색 점은 숫자 아래에 최대 3개 찍는다.
-// 세 장을 가로로 깔아 둔 페이지 스크롤이라 손가락을 따라 밀리고, 놓으면 기기 기본 스크롤 물리로 옆 장에 붙는다.
-// 옆 장에 멈추면 그쪽으로 한 칸 넘기고(onPrev/onNext), 그리기 전에 다시 가운데 장으로 맞춰서 끝없이 넘길 수 있다.
+// 지금 달만 자리를 차지하고(높이도 이 달 기준), 이전·다음 달은 양옆에 붙어 있다가 손가락을 따라 함께 밀린다.
+// 놓으면 정확히 한 장만 미끄러지고, 다 넘어간 뒤 달을 바꾸면서 같은 프레임에 위치를 0으로 되돌린다.
+// 브라우저 스크롤(관성)에 맡기지 않아서 한 번에 두 장이 넘어가는 일이 없다.
 export default function Calendar({ pages, title, txs, today, selected, onSelect, onPrev, onNext }: Props) {
-  const ref = useRef<ScrollViewInstance>(null);
   const [w, setW] = useState(0);
-  const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const nav = useRef({ onPrev, onNext, w });
-  nav.current = { onPrev, onNext, w };
+  const tx = useRef(new Animated.Value(0)).current;
+  const busy = useRef(false);
+  const latest = useRef({ onPrev, onNext, w });
+  latest.current = { onPrev, onNext, w };
 
+  // 달이 바뀐 직후, 화면에 그리기 전에 제자리로. (웹의 Animated.Value는 바로 스타일에 반영된다)
   useLayoutEffect(() => {
-    if (w) ref.current?.scrollTo({ x: w, animated: false });
-  }, [w, pages[1][0]]);
+    tx.setValue(0);
+    busy.current = false;
+  }, [pages[1][0]]);
 
-  // 스크롤이 잠깐 멈춘 뒤(관성까지 끝난 뒤) 어느 장에 있는지 본다. 웹에는 관성 끝 이벤트가 없어서 시간으로 판단한다.
-  const lastX = useRef(0);
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    lastX.current = e.nativeEvent.contentOffset.x;
-    clearTimeout(settle.current);
-    settle.current = setTimeout(() => {
-      const { onPrev, onNext, w } = nav.current;
-      const x = lastX.current;
-      if (x <= 1) onPrev();
-      else if (x >= 2 * w - 1) onNext();
-    }, 90);
+  // dir: +1 다음 달, −1 이전 달, 0 제자리로
+  const flip = (dir: number) => {
+    const { w } = latest.current;
+    if (dir === 0) {
+      Animated.spring(tx, { toValue: 0, useNativeDriver: false, bounciness: 0, speed: 20 }).start();
+      return;
+    }
+    busy.current = true;
+    Animated.timing(tx, { toValue: -dir * w, duration: 240, easing: Easing.bezier(0.23, 1, 0.32, 1), useNativeDriver: false }).start(({ finished }) => {
+      if (finished) (dir > 0 ? latest.current.onNext : latest.current.onPrev)();
+      else busy.current = false;
+    });
   };
-  const slide = (page: number) => ref.current?.scrollTo({ x: page * w, animated: true });
+
+  // 가로로 더 많이 움직일 때만 가져간다(세로 스크롤은 그대로). 날짜 칸이 먼저 터치를 잡으므로 캡처 단계에서 가로챈다.
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, g) => !busy.current && Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_, g) => tx.setValue(g.dx),
+      onPanResponderRelease: (_, g) => {
+        const { w } = latest.current;
+        // 4분의 1 넘게 끌었거나 휙 튕겼으면 넘긴다
+        flip(g.dx < -w / 4 || g.vx < -0.3 ? 1 : g.dx > w / 4 || g.vx > 0.3 ? -1 : 0);
+      },
+      onPanResponderTerminate: () => flip(0),
+    }),
+  ).current;
 
   const first = pages[0][0];
   const last = pages[2][pages[2].length - 1];
@@ -51,12 +71,12 @@ export default function Calendar({ pages, title, txs, today, selected, onSelect,
   }
   const dots = (date: string) => [...(cats.get(date) ?? [])].slice(0, 3).map(colorOf);
 
-  const month = (days: string[], idx: number) => {
+  const month = (days: string[]) => {
     const cells: (string | null)[] = [...Array(dow(days[0])).fill(null), ...days];
     while (cells.length % 7) cells.push(null);
     const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
     return (
-      <View key={idx} style={[s.page, { width: w }]}>
+      <View style={[s.page, { width: w }]}>
         {weeks.map((wk, i) => (
           <View key={i} style={s.row}>
             {wk.map((date, j) => {
@@ -91,11 +111,11 @@ export default function Calendar({ pages, title, txs, today, selected, onSelect,
   return (
     <View style={s.wrap} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       <View style={s.head}>
-        <Pressable onPress={() => slide(0)} style={s.arrow} accessibilityLabel="이전 달">
+        <Pressable onPress={() => !busy.current && flip(-1)} style={s.arrow} accessibilityLabel="이전 달">
           <Text style={s.arrowText}>‹</Text>
         </Pressable>
         <Text style={s.title}>{title}</Text>
-        <Pressable onPress={() => slide(2)} style={s.arrow} accessibilityLabel="다음 달">
+        <Pressable onPress={() => !busy.current && flip(1)} style={s.arrow} accessibilityLabel="다음 달">
           <Text style={s.arrowText}>›</Text>
         </Pressable>
       </View>
@@ -105,12 +125,13 @@ export default function Calendar({ pages, title, txs, today, selected, onSelect,
         ))}
       </View>
       {w > 0 && (
-        <ScrollView
-          ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
-          onScroll={onScroll} scrollEventThrottle={16} contentOffset={{ x: w, y: 0 }}
-        >
-          {pages.map(month)}
-        </ScrollView>
+        <View style={[s.clip, TOUCH]} {...pan.panHandlers}>
+          <Animated.View style={{ transform: [{ translateX: tx }] }}>
+            {month(pages[1])}
+            <View style={[s.side, { left: -w }]}>{month(pages[0])}</View>
+            <View style={[s.side, { left: w }]}>{month(pages[2])}</View>
+          </Animated.View>
+        </View>
       )}
     </View>
   );
@@ -122,7 +143,9 @@ const s = StyleSheet.create({
   title: { color: c.text, fontSize: 15, fontWeight: '600' },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   arrowText: { color: c.text, fontSize: 24, lineHeight: 28 },
-  page: { gap: 2, alignSelf: 'flex-start' },
+  page: { gap: 2 },
+  clip: { overflow: 'hidden' },
+  side: { position: 'absolute', top: 0 },
   row: { flexDirection: 'row', gap: 4 },
   week: { flex: 1, textAlign: 'center', color: c.mute, fontSize: 12, paddingBottom: 4 },
   cell: { flex: 1, height: 62, alignItems: 'center' },
