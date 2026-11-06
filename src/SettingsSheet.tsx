@@ -8,6 +8,8 @@ type Props = {
   startDay: number;
   goal: number;
   rules: Rule[];
+  user: string;
+  onLogout: () => void;
   onChange: (d: number) => void;
   onGoal: (g: number) => void;
   onRemoveRule: (id: string) => void;
@@ -19,7 +21,7 @@ const GOAL_MAX = 5000000;
 
 // 달의 시작일: 용돈 받는 날로 맞추면 주기가 용돈 기준이 된다. 28일까지만 (월마다 일수가 달라서).
 // 남길 돈: 이번 달에 남기고 싶은 금액. 하루 한도가 그만큼 줄어든다.
-export default function SettingsSheet({ visible, startDay, goal, rules, onChange, onGoal, onRemoveRule, onClose }: Props) {
+export default function SettingsSheet({ visible, startDay, goal, rules, user, onLogout, onChange, onGoal, onRemoveRule, onClose }: Props) {
   const { height } = useWindowDimensions();
   const step = (dir: number) => onChange(((startDay - 1 + dir + 28) % 28) + 1);
   const stepGoal = (dir: number) => onGoal(Math.min(GOAL_MAX, Math.max(0, goal + dir * GOAL_STEP)));
@@ -61,6 +63,14 @@ export default function SettingsSheet({ visible, startDay, goal, rules, onChange
               </View>
             ))
           )}
+
+          <Text style={s.title}>계정</Text>
+          <View style={s.rule}>
+            <Text style={[s.ruleName, { flex: 1 }]} numberOfLines={1}>{user}</Text>
+            <Pressable onPress={onLogout} style={s.del} accessibilityLabel="로그아웃">
+              <Text style={s.logoutText}>로그아웃</Text>
+            </Pressable>
+          </View>
         </ScrollView>
         <Pressable onPress={onClose} style={s.done}><Text style={s.doneText}>완료</Text></Pressable>
       </View>
@@ -84,6 +94,7 @@ const s = StyleSheet.create({
   ruleSub: { color: c.mute, fontSize: 13, marginTop: 2 },
   del: { height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.surfaceHi, justifyContent: 'center' },
   delText: { color: c.expense, fontSize: 14 },
+  logoutText: { color: c.text, fontSize: 14 },
   done: { height: 54, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
   doneText: { color: '#fff', fontSize: 17, fontWeight: '700' },
 });

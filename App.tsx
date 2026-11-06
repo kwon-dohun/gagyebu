@@ -9,6 +9,7 @@ import Calendar from './src/Calendar';
 import { coach, computeBudget, toneOf } from './src/budget';
 import { cycleDays, cycleOf, inCycle, shiftCycle } from './src/cycle';
 import Gauge from './src/Gauge';
+import Login from './src/Login';
 import Orbit from './src/Orbit';
 import SettingsSheet from './src/SettingsSheet';
 import { Tx, todayStr, useStore } from './src/store';
@@ -47,6 +48,7 @@ function Home() {
   }, []);
 
   if (!store.ready) return <View style={s.root} />;
+  if (!store.user) return <Login onSubmit={store.login} />;
 
   const cyc = cycleOf(today, store.startDay);
   // 아직 안 온 날짜(예정)의 기록은 남은 돈과 쓴 돈에 넣지 않는다. 한도에서 따로 미리 뺀다.
@@ -167,7 +169,8 @@ function Home() {
         onSave={(t, repeat) => (editing ? store.edit(editing.id, t) : store.add(t, repeat))}
       />
       <SettingsSheet
-        visible={settings} startDay={store.startDay} goal={store.goal} rules={store.rules}
+        visible={settings} startDay={store.startDay} goal={store.goal} rules={store.rules} user={store.user}
+        onLogout={() => { setSettings(false); store.logout(); }}
         onChange={store.setStartDay} onGoal={store.setGoal} onRemoveRule={store.removeRule} onClose={() => setSettings(false)}
       />
       <StatusBar style="light" />
