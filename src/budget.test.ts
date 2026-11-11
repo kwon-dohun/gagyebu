@@ -102,6 +102,16 @@ assert.equal(b.D, 100_000);
 assert.equal(b.bonus, 0);
 assert.equal(b.fixedUpcoming, 0);
 
+// 이월 없음: 지난 주기에 10만 원 손해(용돈보다 더 씀)였어도 이번 주기는 이번 용돈으로만 한도를 정한다
+const lastMonth = [tx('2026-09-10', 550_000, 'allowance'), tx('2026-09-20', -650_000)];
+b = pace([...lastMonth, pay], START);
+assert.equal(b.D, 100_000);
+assert.equal(b.needsIncome, false);
+// 지난 주기에 남긴 돈도 넘어오지 않는다. 이번 용돈을 아직 안 넣었으면 한도를 말하지 않는다
+b = pace([tx('2026-09-10', 550_000, 'allowance')], START);
+assert.equal(b.needsIncome, true);
+assert.equal(b.D, 0);
+
 // 남길 돈 목표는 한도를 줄인다
 assert.equal(pace([pay], START, [], 310_000).D, 90_000);
 

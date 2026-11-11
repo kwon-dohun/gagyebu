@@ -52,8 +52,8 @@ function Home() {
 
   const cyc = cycleOf(today, store.startDay);
   // 아직 안 온 날짜(예정)의 기록은 남은 돈과 쓴 돈에 넣지 않는다. 한도에서 따로 미리 뺀다.
-  const balance = store.txs.filter((t) => t.date <= today).reduce((a, t) => a + t.amount, 0);
-  const spent = -store.txs.filter((t) => t.amount < 0 && t.date <= today && inCycle(t.date, cyc)).reduce((a, t) => a + t.amount, 0);
+  const spentIn = (c: typeof cyc) => -store.txs.filter((t) => t.amount < 0 && t.date <= today && inCycle(t.date, c)).reduce((a, t) => a + t.amount, 0);
+  const spent = spentIn(cyc);
   const day = store.txs.filter((t) => t.date === selected);
   const daySum = day.reduce((a, t) => a + t.amount, 0);
   const [sy, sm, sd] = selected.split('-').map(Number);
@@ -61,6 +61,9 @@ function Home() {
   const md = (d: string) => d.slice(5).replace('-', '.');
   // 앞뒤 어느 쪽으로든 끝없이 넘긴다(날짜는 그때그때 계산하니 미리 만들어둘 게 없다).
   const vc = shiftCycle(cyc, store.startDay, view);
+  // 행성은 달력에서 보는 주기의 남은 돈이다(이월 없음): 그 주기 수입 − 쓴 돈. 지난 주기면 그 달이 끝났을 때 남은 돈.
+  const balance = store.txs.filter((t) => t.date <= today && inCycle(t.date, vc)).reduce((a, t) => a + t.amount, 0);
+  const vSpent = spentIn(vc);
   const go = (n: number) => {
     const v = (viewRef.current += n);
     const nc = shiftCycle(cyc, store.startDay, v);
@@ -86,7 +89,7 @@ function Home() {
           </Pressable>
         </View>
 
-        <Orbit balance={balance} ratio={balance > 0 ? balance / (balance + spent) : 0} />
+        <Orbit balance={balance} ratio={balance > 0 ? balance / (balance + vSpent) : 0} />
 
         <Gauge b={b} tone={toneOf(b)} />
 

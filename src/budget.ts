@@ -21,7 +21,6 @@ const BASE_DAYS = 3;
 
 export function computeBudget(txs: Tx[], rules: Rule[], today: string, cyc: Cycle, goal: number): Budget {
   const baseEnd = addDays(cyc.start, BASE_DAYS - 1);
-  let carry = 0;
   let baseIn = 0;
   let bonus = 0;
   let fixedOut = 0;
@@ -29,8 +28,8 @@ export function computeBudget(txs: Tx[], rules: Rule[], today: string, cyc: Cycl
   let todayVar = 0;
   let plannedAhead = 0; // 미래 날짜로 미리 적어둔 이번 주기 지출(계획 지출)
   for (const t of txs) {
-    if (t.date < cyc.start) carry += t.amount;
-    else if (t.date > today) {
+    if (t.date < cyc.start) continue; // 지난 주기는 이월하지 않는다: 매 주기 그 달 수입으로 새로 시작
+    if (t.date > today) {
       if (t.amount < 0 && t.date <= cyc.end) plannedAhead -= t.amount;
     } else if (t.amount > 0) {
       if (t.category === 'allowance' && t.date <= baseEnd) baseIn += t.amount;
@@ -42,11 +41,11 @@ export function computeBudget(txs: Tx[], rules: Rule[], today: string, cyc: Cycl
     }
   }
   const upExp = upcomingExpense(rules, today, cyc.next);
-  // 이번 달 쓸 수 있는 돈 = 이월 + 용돈 − 정기·계획 지출(나간 것+예정) − 남길 돈
-  const pool = carry + baseIn - fixedOut - upExp - plannedAhead - goal;
+  // 이번 달 쓸 수 있는 돈 = 용돈 − 정기·계획 지출(나간 것+예정) − 남길 돈
+  const pool = baseIn - fixedOut - upExp - plannedAhead - goal;
   const D = Math.max(0, Math.floor(pool / cyc.total));
   const pace = D * cyc.elapsed - varSpent + bonus;
-  return { D, pace, todayVar, varSpent, bonus, fixedUpcoming: upExp + plannedAhead, needsIncome: carry + baseIn <= 0 };
+  return { D, pace, todayVar, varSpent, bonus, fixedUpcoming: upExp + plannedAhead, needsIncome: baseIn <= 0 };
 }
 
 export type Tone = 'ok' | 'warn' | 'over';
