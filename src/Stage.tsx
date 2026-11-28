@@ -1,9 +1,11 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Image, ImageSourcePropType, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import ParticleLayer from './ParticleLayer';
 import { DYN_COLOR, DynamicLevel, MEMBER_NAME, SeasonConfig } from './season';
 import { c, serif } from './theme';
+
+const PIXELATED = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as object) : undefined;
 
 const STAGE_HALL = require('../assets/stage-hall.jpg');
 const STAGE_ASSET: Partial<Record<number, ImageSourcePropType>> = {
@@ -24,19 +26,19 @@ const SPRITE_IMG: Record<string, ImageSourcePropType> = {
   harp: require('../assets/musician-harp.png'),
 };
 
-// 무대 안 단원 자리(무대 너비·높이에 대한 비율). 나무 무대 바닥 위에 자연스럽게 배치한다.
+// 무대 안 단원 자리(무대 너비·높이에 대한 비율). 모든 스프라이트 발끝이 나무 무대 바닥선 위에 안착한다.
 const SLOT: Record<string, [number, number]> = {
-  conductor: [0.5, 0.6],
-  violin: [0.27, 0.62],
-  cello: [0.71, 0.62],
-  flute: [0.37, 0.5],
-  clarinet: [0.63, 0.5],
-  horn: [0.16, 0.53],
-  trumpet: [0.83, 0.53],
-  timpani: [0.5, 0.44],
-  harp: [0.09, 0.61],
+  conductor: [0.5, 0.72],
+  violin: [0.27, 0.7],
+  cello: [0.71, 0.7],
+  flute: [0.36, 0.6],
+  clarinet: [0.64, 0.6],
+  horn: [0.16, 0.63],
+  trumpet: [0.83, 0.63],
+  timpani: [0.5, 0.56],
+  harp: [0.09, 0.68],
 };
-const GUEST_SLOT: [number, number] = [0.86, 0.63]; // 시즌 객원 단원은 무대 우측
+const GUEST_SLOT: [number, number] = [0.86, 0.71]; // 시즌 객원 단원은 무대 우측
 
 const reduceMotion = () => {
   const [r, setR] = useState(false);
@@ -52,7 +54,7 @@ function Sprite({ id, dyn, size }: { id: string; dyn: DynamicLevel; size: number
   if (img) {
     return (
       <View style={{ width: size, height: size, transform: [{ rotate: leanDeg }] }}>
-        <Image source={img} style={{ width: size, height: size }} resizeMode="contain" />
+        <Image source={img} style={[{ width: size, height: size }, PIXELATED]} resizeMode="contain" />
       </View>
     );
   }
@@ -92,12 +94,16 @@ function Member({ id, dyn, x, y, d, w, i, still }: { id: string; dyn: DynamicLev
     const timer = setTimeout(() => loop.start(), (i % 4) * 180); // 단원마다 박자를 조금씩 어긋나게
     return () => { clearTimeout(timer); loop.stop(); };
   }, [ms, still]);
-  const base = id === 'harp' ? w * 0.37 : id === 'timpani' || id === 'percussion' ? w * 0.36 : id === 'horn' || id === 'celesta' ? w * 0.34 : w * 0.29;
-  const size = base * (0.78 + (d - 0.4) * 0.85); // 뒤에 있을수록 작게
+  const base = id === 'harp' || id === 'timpani' || id === 'percussion' ? w * 0.27 : w * 0.24;
+  const size = base * (0.86 + (d - 0.56) * 0.6); // 뒤에 있을수록 살짝 작게
   return (
-    <Animated.View style={{ position: 'absolute', left: x - size / 2, top: y - size * 0.58, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -amp] }) }] }}>
-      <Sprite id={id} dyn={dyn} size={size} />
-    </Animated.View>
+    <View style={{ position: 'absolute', left: x - size / 2, top: y - size * 0.94, width: size, height: size, alignItems: 'center' }}>
+      {/* 무대 바닥 접지용 타원 그림자 */}
+      <View style={{ position: 'absolute', bottom: size * 0.03, width: size * 0.54, height: Math.max(5, size * 0.1), borderRadius: size, backgroundColor: 'rgba(0,0,0,0.44)' }} />
+      <Animated.View style={{ transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -amp] }) }] }}>
+        <Sprite id={id} dyn={dyn} size={size} />
+      </Animated.View>
+    </View>
   );
 }
 
@@ -134,19 +140,24 @@ export default memo(function Stage({ season, dyn, members, speaker, text, height
     <View style={[s.stage, { height: h }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
         <>
-          <Image source={stageBg} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <Image source={stageBg} style={[StyleSheet.absoluteFill, PIXELATED]} resizeMode="cover" />
           <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
             <Defs>
+              <RadialGradient id="stageGlow" cx="50%" cy="46%" r="58%">
+                <Stop offset="0" stopColor={col} stopOpacity={dyn === 'ff' ? 0.24 : dyn === 'mf' ? 0.14 : 0.18} />
+                <Stop offset="0.65" stopColor={col} stopOpacity={dyn === 'ff' ? 0.08 : 0.03} />
+                <Stop offset="1" stopColor={col} stopOpacity="0" />
+              </RadialGradient>
               <RadialGradient id="vig" cx="50%" cy="52%" r="72%">
                 <Stop offset="0.52" stopColor={col} stopOpacity="0" />
                 <Stop offset="1" stopColor={col} stopOpacity="0.45" />
               </RadialGradient>
             </Defs>
-            {!STAGE_ASSET[season.month] && <Rect width={w} height={h} fill={top} opacity={0.34} />}
-            {/* 다이내믹 스포트라이트 */}
-            <Path d={`M${w * 0.42} 0 L${w * 0.58} 0 L${w * 0.88} ${h * 0.84} L${w * 0.12} ${h * 0.84} Z`} fill={col} opacity={dyn === 'ff' ? 0.22 : dyn === 'mf' ? 0.1 : 0.16} />
+            {!STAGE_ASSET[season.month] && <Rect width={w} height={h} fill={top} opacity={0.28} />}
+            {/* 은은한 원형 방사형 배경 글로우 (삼각형 도형 대신 자연스러운 빛 번짐) */}
+            <Rect width={w} height={h} fill="url(#stageGlow)" />
             {dyn === 'ff' && <Rect width={w} height={h} fill="url(#vig)" />}
-            {dyn === 'pp' && <Rect width={w} height={h} fill="#0a1630" opacity={0.28} />}
+            {dyn === 'pp' && <Rect width={w} height={h} fill="#0a1630" opacity={0.22} />}
           </Svg>
           {dyn === 'ff' && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderWidth: 2, borderRadius: 24, borderColor: col, opacity: ffPulse }]} />}
           <ParticleLayer type={season.theme.particleType} w={w} h={h} still={still} layer="bg" />
