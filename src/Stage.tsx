@@ -1,10 +1,13 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { DYN_COLOR, DynamicLevel, MEMBER_NAME, Particle, SeasonConfig } from './season';
+import ParticleLayer from './ParticleLayer';
+import { DYN_COLOR, DynamicLevel, MEMBER_NAME, SeasonConfig } from './season';
 import { c, serif } from './theme';
 
-const STAGE_BG = require('../assets/stage-12.jpg');
+const STAGE_ASSET: Partial<Record<number, ImageSourcePropType>> = {
+  12: require('../assets/stage-12.jpg'),
+};
 
 const SPRITE_IMG: Record<string, ImageSourcePropType> = {
   conductor: require('../assets/musician-conductor.png'),
@@ -39,7 +42,7 @@ const reduceMotion = () => {
   return r;
 };
 
-// 단원 스프라이트: 생성된 일러스트 PNG를 우선 쓰고, 미생성 악기는 동일 톤의 골드/다크 실루엣으로 대체한다.
+// 단원 스프라이트: 생성된 일러스트 PNG를 우선 쓰고, 미생성 객원 악기는 동일 톤의 실루엣으로 대체한다.
 function Sprite({ id, dyn, size }: { id: string; dyn: DynamicLevel; size: number }) {
   const img = SPRITE_IMG[id];
   const rim = DYN_COLOR[dyn];
@@ -96,51 +99,9 @@ function Member({ id, dyn, x, y, d, w, i, still }: { id: string; dyn: DynamicLev
   );
 }
 
-const P: Record<Particle, { color: string; size: [number, number]; ms: [number, number]; up?: boolean; n: number; o: number }> = {
-  snow: { color: '#fff', size: [2, 4.5], ms: [6500, 12000], n: 22, o: 0.65 },
-  gold: { color: '#f2c75c', size: [2, 4], ms: [6000, 11000], n: 20, o: 0.75 },
-  petal: { color: '#f6b3c8', size: [4, 7], ms: [8000, 14000], n: 18, o: 0.78 },
-  star: { color: '#fff', size: [1.5, 3], ms: [1800, 4200], n: 26, o: 0.95 },
-  ember: { color: '#ff8a3c', size: [2, 4], ms: [4000, 8000], up: true, n: 20, o: 0.85 },
-  mist: { color: '#cfd8ff', size: [60, 120], ms: [16000, 26000], n: 6, o: 0.035 },
-};
-const SNOW_FG: (typeof P)[Particle] = { color: '#ffffff', size: [3.5, 6.5], ms: [5000, 9500], n: 16, o: 0.88 };
-
-function Dot({ k, type, w, h, still, seed }: { k: Particle; type: (typeof P)[Particle]; w: number; h: number; still: boolean; seed: number }) {
-  const p = useRef(new Animated.Value(0)).current;
-  const r = (n: number) => { const v = Math.sin(seed * 9301 + n * 49297) * 10000; return v - Math.floor(v); };
-  const size = type.size[0] + r(1) * (type.size[1] - type.size[0]);
-  const ms = type.ms[0] + r(2) * (type.ms[1] - type.ms[0]);
-  const x = r(3) * w;
-  const phase = r(4);
-  useEffect(() => {
-    p.setValue(phase);
-    if (still) return;
-    let loop: Animated.CompositeAnimation | undefined;
-    const first = Animated.timing(p, { toValue: 1, duration: (1 - phase) * ms, easing: Easing.linear, useNativeDriver: false });
-    first.start(({ finished }) => {
-      if (!finished) return;
-      loop = Animated.loop(Animated.timing(p, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: false }));
-      loop.start();
-    });
-    return () => { first.stop(); loop?.stop(); };
-  }, [still, ms]);
-  const sway = (r(5) - 0.5) * 40;
-  const style = k === 'star'
-    ? { top: r(6) * h * 0.5, left: x, opacity: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.15, type.o, 0.15] }) }
-    : {
-        top: 0, left: x - size / 2, opacity: type.o,
-        transform: [
-          { translateY: p.interpolate({ inputRange: [0, 1], outputRange: type.up ? [h, -10] : [-10, h] }) },
-          { translateX: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, k === 'mist' ? sway * 3 : sway, 0] }) },
-        ],
-      };
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: size, height: k === 'petal' ? size * 0.65 : size, borderRadius: size, backgroundColor: type.color }, style as object]} />;
-}
-
 type Props = { season: SeasonConfig; dyn: DynamicLevel; members: string[]; speaker: string; text: string; height: number; beat?: number; onBubble?: () => void };
 
-// 콘서트홀 무대: 페인터리 무대 배경 + 다이내믹 조명 + 파티클 + 단원 일러스트 + 하단 말풍선.
+// 콘서트홀 무대: 월별 무대 배경(폴백 그라데이션) + 다이내믹 조명 + 6종 파티클 + 단원 일러스트 + 하단 말풍선.
 export default memo(function Stage({ season, dyn, members, speaker, text, height: h, beat = 0, onBubble }: Props) {
   const [w, setW] = useState(0);
   const still = reduceMotion();
@@ -164,30 +125,33 @@ export default memo(function Stage({ season, dyn, members, speaker, text, height
     }, 240);
     return () => clearTimeout(t);
   }, [beat, still]);
-  const seeds = useMemo(() => Array.from({ length: P[season.theme.particleType].n }, (_, i) => i + 1), [season.theme.particleType]);
-  const fgSeeds = useMemo(() => (season.theme.particleType === 'snow' ? Array.from({ length: SNOW_FG.n }, (_, i) => i + 101) : []), [season.theme.particleType]);
-  const [top] = season.theme.bgGradient;
+  const [top, bot] = season.theme.bgGradient;
+  const stageBg = STAGE_ASSET[season.month];
   const all = [...members, season.guestMusician.id];
   return (
     <View style={[s.stage, { height: h }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
         <>
-          <Image source={STAGE_BG} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          {stageBg && <Image source={stageBg} style={StyleSheet.absoluteFill} resizeMode="cover" />}
           <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
             <Defs>
+              <LinearGradient id="stageFallback" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={top} />
+                <Stop offset="1" stopColor={bot} />
+              </LinearGradient>
               <RadialGradient id="vig" cx="50%" cy="52%" r="72%">
                 <Stop offset="0.52" stopColor={col} stopOpacity="0" />
                 <Stop offset="1" stopColor={col} stopOpacity="0.45" />
               </RadialGradient>
             </Defs>
-            {season.month !== 12 && <Rect width={w} height={h} fill={top} opacity={0.32} />}
+            {!stageBg && <Rect width={w} height={h} fill="url(#stageFallback)" />}
             {/* 다이내믹 스포트라이트 */}
             <Path d={`M${w * 0.42} 0 L${w * 0.58} 0 L${w * 0.88} ${h * 0.84} L${w * 0.12} ${h * 0.84} Z`} fill={col} opacity={dyn === 'ff' ? 0.22 : dyn === 'mf' ? 0.1 : 0.16} />
             {dyn === 'ff' && <Rect width={w} height={h} fill="url(#vig)" />}
             {dyn === 'pp' && <Rect width={w} height={h} fill="#0a1630" opacity={0.28} />}
           </Svg>
           {dyn === 'ff' && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderWidth: 2, borderRadius: 24, borderColor: col, opacity: ffPulse }]} />}
-          {seeds.map((sd) => <Dot key={season.theme.particleType + sd} k={season.theme.particleType} type={P[season.theme.particleType]} w={w} h={h} still={still} seed={sd} />)}
+          <ParticleLayer type={season.theme.particleType} w={w} h={h} still={still} layer="bg" />
           {all.map((id, i) => {
             const [fx, fy] = id === season.guestMusician.id ? GUEST_SLOT : SLOT[id];
             return <Member key={id} id={id} dyn={dyn} x={fx * w} y={fy * h} d={fy} w={w} i={i} still={still} />;
@@ -203,7 +167,7 @@ export default memo(function Stage({ season, dyn, members, speaker, text, height
             </Defs>
             <Rect width={w} height={h} fill="url(#bottomFade)" />
           </Svg>
-          {fgSeeds.map((sd) => <Dot key={'snow-fg-' + sd} k="snow" type={SNOW_FG} w={w} h={h} still={still} seed={sd} />)}
+          <ParticleLayer type={season.theme.particleType} w={w} h={h} still={still} layer="fg" />
           <Animated.View style={[s.bubbleWrap, { transform: [{ scale: bubblePop }] }]}>
             <Pressable onPress={onBubble} style={[s.bubble, { borderColor: col + '44' }]} accessibilityLabel="단원의 한마디">
               <Text style={[s.who, { color: col }]}>{speaker}</Text>
