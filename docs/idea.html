@@ -1,0 +1,163 @@
+<title>가계부 기획서</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* 레이아웃: 한 칼럼 문서. 앱과 같은 밤하늘 남색 바탕, 숫자는 고정폭으로 계산서처럼 */
+:root {
+  --bg: #0b0b17; --panel: #14152a; --line: #262842; --fg: #ecedf6; --mute: #9a9db8;
+  --accent: #8b7cff; --good: #6ee7b7; --bad: #ff8fa3;
+  --body: "Noto Sans KR", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f6f6fb; --panel: #ffffff; --line: #dcdcea; --fg: #17182b; --mute: #5d607a;
+  --accent: #5b4ce0; --good: #0f8a60; --bad: #c33d5a; color-scheme: light } }
+:root[data-theme="light"] {
+  --bg: #f6f6fb; --panel: #ffffff; --line: #dcdcea; --fg: #17182b; --mute: #5d607a;
+  --accent: #5b4ce0; --good: #0f8a60; --bad: #c33d5a; color-scheme: light }
+body { background: var(--bg); color: var(--fg); font: 16px/1.7 var(--body); word-break: keep-all;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 720px; margin: 0 auto; padding-block: 56px 96px; display: flex; flex-direction: column; gap: 48px; }
+header { display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 13px; letter-spacing: .08em; color: var(--accent); font-weight: 700; }
+h1 { font-size: clamp(30px, 6vw, 42px); line-height: 1.25; margin: 0; text-wrap: balance; }
+.lede { color: var(--mute); margin: 0; font-size: 17px; }
+h2 { font-size: 21px; margin: 0 0 12px; text-wrap: balance; }
+h3 { font-size: 16px; margin: 0 0 4px; }
+p { margin: 0 0 10px; }
+section { display: flex; flex-direction: column; }
+ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.mute { color: var(--mute); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.formula { font-family: var(--mono); font-size: 15px; line-height: 1.9; overflow-x: auto; white-space: nowrap; }
+.formula b { color: var(--accent); font-weight: 500; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.facts div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.facts dt { font-size: 13px; color: var(--mute); }
+.facts dd { margin: 0; font-weight: 700; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--mute); font-weight: 500; font-size: 13px; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+.days { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.days div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.days strong { display: block; font-size: 13px; color: var(--mute); font-weight: 500; }
+.over { color: var(--bad); } .ok { color: var(--good); }
+.screens { display: grid; gap: 12px; }
+.screens > div { border-left: 2px solid var(--accent); padding-left: 14px; }
+.status { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.status h3 { font-size: 14px; color: var(--mute); font-weight: 500; }
+footer { color: var(--mute); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+
+<main>
+  <header>
+    <span class="eyebrow">아이디어 기획서 · v0.2 · 2026년 11월</span>
+    <h1>쓰기 전에 열어보는 가계부</h1>
+    <p class="lede">용돈 받는 날부터 다음 용돈일까지, 오늘 얼마를 써도 되는지 한 문장으로 알려주는 나만의 아이폰 가계부. 광고 없고, 통계 대신 페이스를 본다.</p>
+  </header>
+
+  <section>
+    <h2>왜 만드나</h2>
+    <ul>
+      <li><strong>기존 앱은 기록 도구에 머문다.</strong> 위플 같은 앱은 달력은 쓸 만하지만 메인 화면이 정보만 늘어놓고, "이거 사도 되나?"에는 답하지 않는다.</li>
+      <li><strong>광고와 쓸데없는 기능.</strong> 카드·현금 구분, 카테고리 비중 차트는 내가 안 본다.</li>
+      <li><strong>목표는 돈을 아끼는 것.</strong> 배달을 시키기 전에 앱을 열고, 판정을 보고 결정하는 습관을 만든다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>누구를 위한 앱인가</h2>
+    <p>나 한 명. 다른 사람의 니즈는 고려하지 않고 내 입맛대로 만든다.</p>
+    <dl class="facts">
+      <div><dt>수입</dt><dd class="num">매달 10일 550,000원</dd></div>
+      <div><dt>기기</dt><dd>아이폰 (Mac 없음)</dd></div>
+      <div><dt>기록 시점</dt><dd>밤에 몰아서</dd></div>
+      <div><dt>알림</dt><dd>안 받음</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>핵심 개념: 하루 한도와 페이스</h2>
+    <p>한 달은 달력 달이 아니라 <strong>용돈 받는 날부터 다음 용돈일 전날까지</strong>다(시작일 설정, 기본 10일). 매 주기는 그 달 수입으로 새로 시작하고, 지난달의 손해나 남은 돈은 넘어오지 않는다.</p>
+    <div class="box formula">
+      하루 한도 <b>D</b> = (첫 3일 안의 용돈 − 정기·계획 지출 − 남길 돈) ÷ 주기 일수<br>
+      페이스 = <b>D</b> × 오늘까지 지난 날(오늘 포함) − 쓴 돈 + 뜻밖의 수입
+    </div>
+    <p class="mute" style="margin-top:10px">D는 한 달 동안 고정이다. 남은 날로 다시 나누지 않아서, 많이 쓴 날의 빚이 그대로 보인다.</p>
+
+    <h3 style="margin-top:14px">예시: 하루 한도 100,000원</h3>
+    <div class="days">
+      <div><strong>4일째</strong>한도 40만, 쓴 돈 50만<br><span class="over">"100,000원을 아껴야 해요!"</span></div>
+      <div><strong>5일째 무소비</strong>한도 50만 = 쓴 돈 50만<br><span class="ok">"페이스 좋아요. 이대로만 가요!"</span></div>
+      <div><strong>6일째 무소비</strong>한도 60만, 쓴 돈 50만<br><span class="ok">"100,000원을 아낄 수 있어요!"</span></div>
+    </div>
+
+    <div class="table-wrap" style="margin-top:16px">
+      <table>
+        <thead><tr><th>돈의 종류</th><th>어떻게 다루나</th></tr></thead>
+        <tbody>
+          <tr><td>용돈 (첫 3일 안)</td><td>한 달 한도의 기준. 하루 이틀 늦게 적어도 괜찮게 3일 여유</td></tr>
+          <tr><td>뜻밖의 수입</td><td>알바·중고판매·명절 용돈. 한도는 그대로, 페이스에만 더한다</td></tr>
+          <tr><td>정기 항목</td><td>"매달"을 켜면 매달 같은 날 자동 기록. 예정분은 한도에서 미리 뺀다</td></tr>
+          <tr><td>계획 지출</td><td>미래 날짜로 적은 지출. 한도에서 미리 빼고, 그날이 와도 날마다 쓴 돈엔 안 센다</td></tr>
+          <tr><td>남길 돈</td><td>이번 달에 남기고 싶은 금액. 그만큼 하루 한도가 줄어든다</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>화면</h2>
+    <div class="screens">
+      <div><h3>홈</h3><p class="mute">헤더(주기·용돈일까지 남은 날) → 행성(보고 있는 달의 남은 돈, 남은 비율만큼 크기가 줄어든다) → 계기판(페이스 한 문장, 오늘 쓴 돈, 오늘 한도 게이지, 초록·주황·분홍 신호) → 달력(주기 단위, 좌우 스와이프로 끝없이 넘김, 구분 색 점) → 선택한 날 내역 → 코칭 카드. 우하단 +.</p></div>
+      <div><h3>입력 시트</h3><p class="mute">지출/수입 토글 → 금액(전용 숫자 패드) → 구분 칩 → 메모·"매달" → 저장. 내역을 누르면 수정·삭제.</p></div>
+      <div><h3>설정</h3><p class="mute">달의 시작일, 이번 달 남길 돈, 정기 항목 목록·삭제, 계정·로그아웃.</p></div>
+      <div><h3>로그인</h3><p class="mute">이메일·비밀번호, 로그인/가입 전환 하나.</p></div>
+    </div>
+    <p class="mute" style="margin-top:12px">디자인: 다크 전용, 우주 테마(행성·위성·궤도, 이스터에그로 쌍둥이자리와 처녀자리, 몇 개만 깜빡이는 별). 구분은 지출 6개(외식·장보기·교통·여가·옷·생활), 수입 4개(용돈·중고판매·알바·기타).</p>
+  </section>
+
+  <section>
+    <h2>코칭: 기준에 닿으면 직설적으로</h2>
+    <p>항상 떠 있는 메시지가 아니다. 이번 달 기록이 내가 정한 기준에 닿을 때만 말하고, 많이 넘긴 순서로 최대 3개.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>구분</th><th class="num">기준</th><th>한마디</th></tr></thead>
+        <tbody>
+          <tr><td>외식</td><td class="num">15번</td><td>외식이 너무 많아요. 이제 집에서 밥 먹어요! 😤</td></tr>
+          <tr><td>옷</td><td class="num">200,000원</td><td>옷 좀 그만 사요! 😡</td></tr>
+          <tr><td>여가</td><td class="num">100,000원</td><td>그만 좀 놀아요! 😒</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>만들지 않는 것</h2>
+    <p class="mute">카테고리 비중 통계, 예산 설정, 카드/현금 구분, 소셜 로그인, 실시간 동기화, 알림, 광고, 앱스토어 출시(유료라 보류).</p>
+  </section>
+
+  <section>
+    <h2>어떻게 돌아가나</h2>
+    <ul>
+      <li><strong>앱:</strong> Expo(React Native) 웹 빌드를 홈 화면 앱(PWA)으로 설치. Mac과 개발자 계정 없이 무료.</li>
+      <li><strong>호스팅:</strong> Vercel. 주소 <span class="num">gagyebu-mu.vercel.app</span></li>
+      <li><strong>서버:</strong> Cloudflare Workers + Neon(Postgres), 이메일 로그인. 사용자당 기록 한 덩어리와 버전 번호.</li>
+      <li><strong>동기화:</strong> 폰에 먼저 저장하고 서버로 올린다. 오프라인에서도 기록되고, 다른 기기와 겹치면 기록 id로 합친다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>현재 상태와 다음</h2>
+    <div class="status">
+      <div class="box"><h3>된 것</h3><p>위 기능 전부 배포, 아이폰 홈 화면에서 사용 중. 계산 로직 테스트 4묶음 통과.</p></div>
+      <div class="box"><h3>남은 것</h3><p>CSV 내보내기. 두 기기에서 동시에 고치면 지운 기록이 되살아날 수 있는 한계. 서버가 쉬다 깨면 첫 요청이 약 8초.</p></div>
+    </div>
+    <p style="margin-top:12px"><strong>잘 됐다는 기준:</strong> 쓰기 전에 앱을 여는 날이 늘고, 매달 "남길 돈"을 지킨다.</p>
+  </section>
+
+  <footer>근거: 프로젝트 docs/SPEC.md(v0.2)와 현재 배포된 앱.</footer>
+</main>
