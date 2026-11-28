@@ -13,7 +13,10 @@ const SPRITE_IMG: Record<string, ImageSourcePropType> = {
   celesta: require('../assets/musician-celesta.png'),
   flute: require('../assets/musician-flute.png'),
   clarinet: require('../assets/musician-clarinet.png'),
+  horn: require('../assets/musician-horn.png'),
   trumpet: require('../assets/musician-trumpet.png'),
+  timpani: require('../assets/musician-timpani.png'),
+  harp: require('../assets/musician-harp.png'),
 };
 
 // 무대 안 단원 자리(무대 너비·높이에 대한 비율). 등급이 오르는 순서대로 앞에서부터 쓴다.
