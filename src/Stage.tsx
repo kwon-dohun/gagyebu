@@ -1,8 +1,8 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, ImageSourcePropType, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import ParticleLayer from './ParticleLayer';
-import { DYN_COLOR, DynamicLevel, MEMBER_NAME, SeasonConfig } from './season';
+import { DYN_COLOR, DynamicLevel, MEMBER_NAME, RANKS, SeasonConfig, rankOf } from './season';
 import { c, serif } from './theme';
 
 const PIXELATED = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as object) : undefined;
@@ -80,59 +80,188 @@ function Sprite({ id, dyn, size }: { id: string; dyn: DynamicLevel; size: number
   );
 }
 
-// 숨 쉬듯 위아래로 흔들린다: pp는 거의 가만히, ff는 크고 빠르게. 동작 줄이기 설정이면 멈춘다.
-function Member({ id, dyn, x, y, d, w, i, still }: { id: string; dyn: DynamicLevel; x: number; y: number; d: number; w: number; i: number; still: boolean }) {
+// 숨 쉬듯 위아래·좌우 리듬을 타며 연주한다: pp는 평온하게, mf는 안정된 박자로, ff는 격렬하게.
+// 단원을 탭하면 점프하며 음표를 띄운다.
+function Member({ id, dyn, x, y, d, w, i, still, onTap }: { id: string; dyn: DynamicLevel; x: number; y: number; d: number; w: number; i: number; still: boolean; onTap: (id: string, x: number, y: number) => void }) {
   const t = useRef(new Animated.Value(0)).current;
-  const amp = dyn === 'ff' ? 5 : dyn === 'mf' ? 2.5 : 1;
-  const ms = dyn === 'ff' ? 650 : dyn === 'mf' ? 1500 : 3200;
+  const tap = useRef(new Animated.Value(0)).current;
+  const amp = dyn === 'ff' ? 6 : dyn === 'mf' ? 3 : 1.5;
+  const swayDeg = dyn === 'ff' ? 4.5 : dyn === 'mf' ? 2.2 : 1;
+  const ms = dyn === 'ff' ? 460 : dyn === 'mf' ? 1100 : 2600;
   useEffect(() => {
     if (still) return;
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(t, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
       Animated.timing(t, { toValue: 0, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
     ]));
-    const timer = setTimeout(() => loop.start(), (i % 4) * 180); // 단원마다 박자를 조금씩 어긋나게
+    const timer = setTimeout(() => loop.start(), (i % 4) * 160);
     return () => { clearTimeout(timer); loop.stop(); };
   }, [ms, still]);
+  const triggerTap = () => {
+    tap.setValue(1);
+    Animated.spring(tap, { toValue: 0, friction: 4, tension: 140, useNativeDriver: false }).start();
+    onTap(id, x, y);
+  };
   const base = id === 'harp' || id === 'timpani' || id === 'percussion' ? w * 0.27 : w * 0.24;
-  const size = base * (0.86 + (d - 0.56) * 0.6); // 뒤에 있을수록 살짝 작게
+  const size = base * (0.86 + (d - 0.56) * 0.6);
+  const dir = i % 2 === 0 ? 1 : -1;
   return (
-    <View style={{ position: 'absolute', left: x - size / 2, top: y - size * 0.94, width: size, height: size, alignItems: 'center' }}>
+    <Pressable onPress={triggerTap} style={{ position: 'absolute', left: x - size / 2, top: y - size * 0.94, width: size, height: size, alignItems: 'center' }}>
       {/* 무대 바닥 접지용 타원 그림자 */}
-      <View style={{ position: 'absolute', bottom: size * 0.03, width: size * 0.54, height: Math.max(5, size * 0.1), borderRadius: size, backgroundColor: 'rgba(0,0,0,0.44)' }} />
-      <Animated.View style={{ transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -amp] }) }] }}>
+      <Animated.View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          bottom: size * 0.03,
+          width: size * 0.54,
+          height: Math.max(5, size * 0.1),
+          borderRadius: size,
+          backgroundColor: 'rgba(0,0,0,0.46)',
+          transform: [{ scaleX: tap.interpolate({ inputRange: [0, 1], outputRange: [1, 0.72] }) }],
+        }}
+      />
+      <Animated.View
+        style={{
+          transform: [
+            { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -amp] }) },
+            { translateY: tap.interpolate({ inputRange: [0, 1], outputRange: [0, -14] }) },
+            { rotate: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [`${-swayDeg * dir}deg`, `${swayDeg * dir}deg`, `${-swayDeg * dir}deg`] }) },
+            { scale: tap.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) },
+          ],
+        }}
+      >
         <Sprite id={id} dyn={dyn} size={size} />
       </Animated.View>
+    </Pressable>
+  );
+}
+
+const NOTES = ['♪', '♫', '♬'];
+
+// 연주 중인 단원들 위로 음표가 둥실 피어오른다
+function FloatingNotes({ w, h, dyn, still }: { w: number; h: number; dyn: DynamicLevel; still: boolean }) {
+  const count = dyn === 'ff' ? 8 : dyn === 'mf' ? 5 : 3;
+  const col = DYN_COLOR[dyn];
+  const items = useMemo(() => Array.from({ length: count }, (_, i) => i), [count]);
+  if (still || w <= 0) return null;
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {items.map((i) => (
+        <NoteDrift key={`${dyn}-${i}`} i={i} w={w} h={h} dyn={dyn} col={col} />
+      ))}
     </View>
   );
 }
 
-type Props = { season: SeasonConfig; dyn: DynamicLevel; members: string[]; speaker: string; text: string; height: number; beat?: number; onBubble?: () => void };
+function NoteDrift({ i, w, h, dyn, col }: { i: number; w: number; h: number; dyn: DynamicLevel; col: string }) {
+  const p = useRef(new Animated.Value((i * 0.27) % 1)).current;
+  const ms = dyn === 'ff' ? 1900 + (i % 3) * 350 : dyn === 'mf' ? 3000 + (i % 3) * 450 : 4200 + (i % 2) * 600;
+  useEffect(() => {
+    p.setValue((i * 0.27) % 1);
+    let loop: Animated.CompositeAnimation | undefined;
+    const first = Animated.timing(p, { toValue: 1, duration: (1 - ((i * 0.27) % 1)) * ms, easing: Easing.linear, useNativeDriver: false });
+    first.start(({ finished }) => {
+      if (!finished) return;
+      loop = Animated.loop(Animated.timing(p, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: false }));
+      loop.start();
+    });
+    return () => { first.stop(); loop?.stop(); };
+  }, [ms]);
+  const startX = w * (0.18 + ((i * 0.17) % 0.68));
+  const startY = h * (0.58 + (i % 3) * 0.04);
+  const driftX = (i % 2 === 0 ? 1 : -1) * (10 + (i % 3) * 6);
+  return (
+    <Animated.Text
+      style={{
+        position: 'absolute',
+        left: startX,
+        top: startY,
+        fontSize: dyn === 'ff' ? 15 : 13,
+        fontWeight: '700',
+        color: i % 2 === 0 ? col : '#F7D57E',
+        opacity: p.interpolate({ inputRange: [0, 0.15, 0.75, 1], outputRange: [0, 0.88, 0.65, 0] }),
+        transform: [
+          { translateY: p.interpolate({ inputRange: [0, 1], outputRange: [0, -h * 0.34] }) },
+          { translateX: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, driftX, 0] }) },
+          { scale: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.7, 1.08, 0.85] }) },
+        ],
+      }}
+    >
+      {NOTES[i % NOTES.length]}
+    </Animated.Text>
+  );
+}
 
-// 콘서트홀 무대: 월별 무대 배경(폴백 그라데이션) + 다이내믹 조명 + 6종 파티클 + 단원 일러스트 + 하단 말풍선.
-export default memo(function Stage({ season, dyn, members, speaker, text, height: h, beat = 0, onBubble }: Props) {
+type Burst = { id: number; x: number; y: number; label: string; col: string };
+
+type Props = { season: SeasonConfig; dyn: DynamicLevel; members: string[]; exp: number; speaker: string; text: string; height: number; beat?: number; onBubble?: () => void };
+
+// 콘서트홀 무대: 월별 무대 배경 + 방사형 조명 + 파티클 + 연주 음표 + 인터랙티브 단원 + 기록 이펙트 + 하단 말풍선.
+export default memo(function Stage({ season, dyn, members, exp, speaker, text, height: h, beat = 0, onBubble }: Props) {
   const [w, setW] = useState(0);
+  const [bursts, setBursts] = useState<Burst[]>([]);
+  const [banner, setBanner] = useState<string | null>(null);
   const still = reduceMotion();
   const col = DYN_COLOR[dyn];
   const ffPulse = useRef(new Animated.Value(0.35)).current;
+  const glowPulse = useRef(new Animated.Value(0.85)).current;
   const bubblePop = useRef(new Animated.Value(1)).current;
+  const bannerAnim = useRef(new Animated.Value(0)).current;
+  const rank = rankOf(exp);
+  const nextRank = RANKS.find((r) => r.from > exp);
+  const rankPct = nextRank ? Math.min(1, (exp - rank.from) / (nextRank.from - rank.from)) : 1;
+
   useEffect(() => {
-    if (still || dyn !== 'ff') { ffPulse.setValue(0.35); return; }
+    if (still) { glowPulse.setValue(0.95); return; }
+    const dur = dyn === 'ff' ? 850 : dyn === 'mf' ? 1800 : 2800;
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(ffPulse, { toValue: 0.72, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
-      Animated.timing(ffPulse, { toValue: 0.3, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+      Animated.timing(glowPulse, { toValue: 1, duration: dur, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+      Animated.timing(glowPulse, { toValue: 0.55, duration: dur, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
     ]));
     loop.start();
     return () => loop.stop();
   }, [dyn, still]);
+
   useEffect(() => {
-    if (!beat || still) return;
-    bubblePop.setValue(0.94);
-    const t = setTimeout(() => {
-      Animated.spring(bubblePop, { toValue: 1, friction: 6, tension: 120, useNativeDriver: false }).start();
-    }, 240);
-    return () => clearTimeout(t);
-  }, [beat, still]);
+    if (still || dyn !== 'ff') { ffPulse.setValue(0.35); return; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(ffPulse, { toValue: 0.78, duration: 750, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+      Animated.timing(ffPulse, { toValue: 0.25, duration: 750, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [dyn, still]);
+
+  const spawnBurst = (bx: number, by: number, label: string, bcol: string) => {
+    const id = Date.now() + Math.random();
+    setBursts((prev) => [...prev.slice(-5), { id, x: bx, y: by, label, col: bcol }]);
+    setTimeout(() => setBursts((prev) => prev.filter((b) => b.id !== id)), 1100);
+  };
+
+  useEffect(() => {
+    if (!beat) return;
+    if (!still) {
+      bubblePop.setValue(0.92);
+      setTimeout(() => Animated.spring(bubblePop, { toValue: 1, friction: 5, tension: 130, useNativeDriver: false }).start(), 220);
+      if (w > 0) {
+        spawnBurst(w * 0.5, h * 0.52, '♪ +10 EXP', col);
+        spawnBurst(w * 0.34, h * 0.56, '♫', '#F7D57E');
+        spawnBurst(w * 0.66, h * 0.56, '♬', '#F7D57E');
+      }
+    }
+    setBanner(dyn === 'pp' ? '♪ 고요한 솔로 완료 · +10 EXP' : dyn === 'mf' ? '♫ 오늘 마디 연주 완료 · +10 EXP' : '♬ 클라이맥스 기록 · +10 EXP');
+    bannerAnim.setValue(0);
+    Animated.sequence([
+      Animated.timing(bannerAnim, { toValue: 1, duration: 220, useNativeDriver: false }),
+      Animated.delay(1300),
+      Animated.timing(bannerAnim, { toValue: 0, duration: 350, useNativeDriver: false }),
+    ]).start(({ finished }) => { if (finished) setBanner(null); });
+  }, [beat]);
+
+  const handleTapMember = (id: string, mx: number, my: number) => {
+    const label = id === season.guestMusician.id ? season.guestMusician.name : (MEMBER_NAME[id] ?? '단원');
+    spawnBurst(mx, my - h * 0.14, `♪ ${label}`, col);
+  };
   const [top] = season.theme.bgGradient;
   const stageBg = STAGE_ASSET[season.month] ?? STAGE_HALL;
   const all = [...members, season.guestMusician.id];
@@ -141,30 +270,48 @@ export default memo(function Stage({ season, dyn, members, speaker, text, height
       {w > 0 && (
         <>
           <Image source={stageBg} style={[{ position: 'absolute', left: 0, top: 0, width: w, height: h }, PIXELATED]} resizeMode="cover" />
-          <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Defs>
-              <RadialGradient id="stageGlow" cx="50%" cy="46%" r="58%">
-                <Stop offset="0" stopColor={col} stopOpacity={dyn === 'ff' ? 0.24 : dyn === 'mf' ? 0.14 : 0.18} />
-                <Stop offset="0.65" stopColor={col} stopOpacity={dyn === 'ff' ? 0.08 : 0.03} />
-                <Stop offset="1" stopColor={col} stopOpacity="0" />
-              </RadialGradient>
-              <RadialGradient id="vig" cx="50%" cy="52%" r="72%">
-                <Stop offset="0.52" stopColor={col} stopOpacity="0" />
-                <Stop offset="1" stopColor={col} stopOpacity="0.45" />
-              </RadialGradient>
-            </Defs>
-            {!STAGE_ASSET[season.month] && <Rect width={w} height={h} fill={top} opacity={0.28} />}
-            {/* 은은한 원형 방사형 배경 글로우 (삼각형 도형 대신 자연스러운 빛 번짐) */}
-            <Rect width={w} height={h} fill="url(#stageGlow)" />
-            {dyn === 'ff' && <Rect width={w} height={h} fill="url(#vig)" />}
-            {dyn === 'pp' && <Rect width={w} height={h} fill="#0a1630" opacity={0.22} />}
-          </Svg>
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: glowPulse }]}>
+            <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+              <Defs>
+                <RadialGradient id="stageGlow" cx="50%" cy="46%" r="58%">
+                  <Stop offset="0" stopColor={col} stopOpacity={dyn === 'ff' ? 0.28 : dyn === 'mf' ? 0.16 : 0.2} />
+                  <Stop offset="0.65" stopColor={col} stopOpacity={dyn === 'ff' ? 0.1 : 0.04} />
+                  <Stop offset="1" stopColor={col} stopOpacity="0" />
+                </RadialGradient>
+                <RadialGradient id="vig" cx="50%" cy="52%" r="72%">
+                  <Stop offset="0.52" stopColor={col} stopOpacity="0" />
+                  <Stop offset="1" stopColor={col} stopOpacity="0.45" />
+                </RadialGradient>
+              </Defs>
+              {!STAGE_ASSET[season.month] && <Rect width={w} height={h} fill={top} opacity={0.28} />}
+              <Rect width={w} height={h} fill="url(#stageGlow)" />
+              {dyn === 'ff' && <Rect width={w} height={h} fill="url(#vig)" />}
+              {dyn === 'pp' && <Rect width={w} height={h} fill="#0a1630" opacity={0.22} />}
+            </Svg>
+          </Animated.View>
           {dyn === 'ff' && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderWidth: 2, borderRadius: 24, borderColor: col, opacity: ffPulse }]} />}
           <ParticleLayer type={season.theme.particleType} w={w} h={h} still={still} layer="bg" />
+          <FloatingNotes w={w} h={h} dyn={dyn} still={still} />
           {all.map((id, i) => {
             const [fx, fy] = id === season.guestMusician.id ? GUEST_SLOT : SLOT[id];
-            return <Member key={id} id={id} dyn={dyn} x={fx * w} y={fy * h} d={fy} w={w} i={i} still={still} />;
+            return <Member key={id} id={id} dyn={dyn} x={fx * w} y={fy * h} d={fy} w={w} i={i} still={still} onTap={handleTapMember} />;
           })}
+          {/* 무대 위 톡 튀어오르는 음표/반응 이펙트 */}
+          {bursts.map((b) => <BurstPop key={b.id} b={b} />)}
+          {/* 상단 악단 등급 & EXP 진행 HUD */}
+          <View pointerEvents="none" style={s.hud}>
+            <Text style={s.hudRank}>{rank.name}</Text>
+            <View style={s.hudBar}>
+              <View style={[s.hudFill, { width: `${Math.round(rankPct * 100)}%`, backgroundColor: col }]} />
+            </View>
+            <Text style={s.hudExp}>{exp} EXP</Text>
+          </View>
+          {/* 기록 완료 축하 배너 */}
+          {banner && (
+            <Animated.View pointerEvents="none" style={[s.banner, { borderColor: col + '88', opacity: bannerAnim, transform: [{ translateY: bannerAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
+              <Text style={[s.bannerText, { color: col }]}>{banner}</Text>
+            </Animated.View>
+          )}
           {/* 무대 하단 자연스러운 페이드: 상반신 스프라이트가 무대 바닥과 말풍선에 자연스럽게 어우러진다 */}
           <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
             <Defs>
@@ -189,10 +336,48 @@ export default memo(function Stage({ season, dyn, members, speaker, text, height
   );
 });
 
+function BurstPop({ b }: { b: Burst }) {
+  const p = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(p, { toValue: 1, duration: 950, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, []);
+  return (
+    <Animated.Text
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: b.x - 48,
+        top: b.y,
+        width: 96,
+        textAlign: 'center',
+        fontSize: 12,
+        fontWeight: '700',
+        color: b.col,
+        textShadowColor: 'rgba(0,0,0,0.9)',
+        textShadowRadius: 6,
+        opacity: p.interpolate({ inputRange: [0, 0.2, 0.75, 1], outputRange: [0, 1, 1, 0] }),
+        transform: [
+          { translateY: p.interpolate({ inputRange: [0, 1], outputRange: [6, -28] }) },
+          { scale: p.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0.7, 1.08, 1] }) },
+        ],
+      }}
+    >
+      {b.label}
+    </Animated.Text>
+  );
+}
+
 export const speakerName = (id: string, season: SeasonConfig) => (id === season.guestMusician.id ? season.guestMusician.name : MEMBER_NAME[id] ?? '단원');
 
 const s = StyleSheet.create({
   stage: { borderRadius: 24, overflow: 'hidden', backgroundColor: c.surface, borderWidth: 1, borderColor: c.line },
+  hud: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: 'rgba(11,13,18,0.68)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  hudRank: { color: c.text, fontSize: 11, fontWeight: '600', fontFamily: serif },
+  hudBar: { width: 38, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
+  hudFill: { height: 4, borderRadius: 2 },
+  hudExp: { color: c.mute, fontSize: 10, fontVariant: ['tabular-nums'] },
+  banner: { position: 'absolute', top: 44, alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(11,13,18,0.88)', borderWidth: 1 },
+  bannerText: { fontSize: 12, fontWeight: '700' },
   bubbleWrap: { position: 'absolute', left: 12, right: 12, bottom: 12 },
   bubble: { minHeight: 48, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: 'rgba(11,13,18,0.82)', borderWidth: 1 },
   who: { fontSize: 11, fontWeight: '600', marginBottom: 2, letterSpacing: 0.3 },

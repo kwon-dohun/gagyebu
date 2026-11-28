@@ -120,7 +120,7 @@ function Home() {
           </Pressable>
         </View>
 
-        <Stage season={season} dyn={dyn} members={members} speaker={speaker} text={text} height={stageH} beat={beat} onBubble={() => setTip((t) => t + 1)} />
+        <Stage season={season} dyn={dyn} members={members} exp={exp} speaker={speaker} text={text} height={stageH} beat={beat} onBubble={() => setTip((t) => t + 1)} />
 
         <View style={s.numbar}>
           <View>
@@ -137,7 +137,7 @@ function Home() {
 
         <View style={s.calCard}>
           <Calendar
-            pages={[-1, 0, 1].map((n) => cycleDays(shiftCycle(cyc, store.startDay, view + n)))} title={`${md(vc.start)} – ${md(vc.end)}`} txs={store.txs} recorded={recorded} today={today} selected={selected}
+            pages={[-1, 0, 1].map((n) => cycleDays(shiftCycle(cyc, store.startDay, view + n)))} title={`${md(vc.start)} – ${md(vc.end)}`} txs={store.txs} recorded={recorded} today={today} selected={selected} beat={beat}
             onSelect={(d) => { setSelected(d); setOpenId(null); }}
             onPrev={() => go(-1)} onNext={() => go(1)}
           />

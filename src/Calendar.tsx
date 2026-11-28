@@ -14,7 +14,7 @@ const dow = (s: string) => {
 };
 
 // pages: [이전, 지금 보는, 다음] 주기의 날짜들. 가운데 장이 보이는 달이다.
-type Props = { pages: string[][]; title: string; txs: Tx[]; recorded: Set<string>; today: string; selected: string; onSelect: (d: string) => void; onPrev: () => void; onNext: () => void };
+type Props = { pages: string[][]; title: string; txs: Tx[]; recorded: Set<string>; today: string; selected: string; beat?: number; onSelect: (d: string) => void; onPrev: () => void; onNext: () => void };
 
 // 악보 달력: 기록한 날은 음표 도장과 그날 쓴 구분 색 점(최대 3개), 기록 없이 지난 날은 흐린 쉼표.
 const Note = () => (
@@ -34,9 +34,15 @@ const Rest = () => (
 // 지금 달만 자리를 차지하고(높이도 이 달 기준), 이전·다음 달은 양옆에 붙어 있다가 손가락을 따라 함께 밀린다.
 // 놓으면 정확히 한 장만 미끄러지고, 다 넘어간 뒤 달을 바꾸면서 같은 프레임에 위치를 0으로 되돌린다.
 // 브라우저 스크롤(관성)에 맡기지 않아서 한 번에 두 장이 넘어가는 일이 없다.
-export default function Calendar({ pages, title, txs, recorded, today, selected, onSelect, onPrev, onNext }: Props) {
+export default function Calendar({ pages, title, txs, recorded, today, selected, beat = 0, onSelect, onPrev, onNext }: Props) {
   const [w, setW] = useState(0);
   const tx = useRef(new Animated.Value(0)).current;
+  const stampPop = useRef(new Animated.Value(1)).current;
+  useLayoutEffect(() => {
+    if (!beat) return;
+    stampPop.setValue(1.75);
+    Animated.spring(stampPop, { toValue: 1, friction: 5, tension: 140, useNativeDriver: false }).start();
+  }, [beat]);
   const busy = useRef(false);
   const latest = useRef({ onPrev, onNext, w });
   latest.current = { onPrev, onNext, w };
@@ -111,7 +117,11 @@ export default function Calendar({ pages, title, txs, recorded, today, selected,
                   <View style={[s.circle, sel && s.sel, isToday && s.today]}>
                     <Text style={[s.num, date > today && s.future, quiet && s.quiet, sel && s.numSel]}>{d}</Text>
                   </View>
-                  <View style={s.stamp}>{rec ? <Note /> : missed ? <Rest /> : null}</View>
+                  <View style={s.stamp}>
+                    {rec ? (
+                      isToday && beat > 0 ? <Animated.View style={{ transform: [{ scale: stampPop }] }}><Note /></Animated.View> : <Note />
+                    ) : missed ? <Rest /> : null}
+                  </View>
                   <View style={s.dots}>
                     {colors.map((col, k) => (
                       <View key={k} style={[s.dot, { backgroundColor: col }]} />
