@@ -4,6 +4,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Archive, SeasonConfig, rankOf } from './season';
 import { c, serif } from './theme';
 
+const STAGE_HALL = require('../assets/stage-hall.jpg');
 const POSTER_ASSET: Partial<Record<number, ReturnType<typeof require>>> = {
   12: require('../assets/poster-12.jpg'),
 };
@@ -16,8 +17,8 @@ export default function ProgramBook({ visible, season, movement, exp, past, onCl
   const { height } = useWindowDimensions();
   const [tab, setTab] = useState<'now' | 'past'>('now');
   useEffect(() => { if (visible) setTab('now'); }, [visible]);
-  const [top, bot] = season.theme.bgGradient;
-  const poster = POSTER_ASSET[season.month];
+  const [top] = season.theme.bgGradient;
+  const poster = POSTER_ASSET[season.month] ?? STAGE_HALL;
   const gold = season.theme.accentColor;
   const rank = rankOf(exp);
   return (
@@ -26,20 +27,16 @@ export default function ProgramBook({ visible, season, movement, exp, past, onCl
         <View style={[s.book, { maxHeight: height * 0.9 }]}>
           <ScrollView contentContainerStyle={{ paddingBottom: 8 }}>
             <View style={s.poster}>
-              {poster && <Image source={poster} style={StyleSheet.absoluteFill} resizeMode="cover" />}
+              <Image source={poster} style={StyleSheet.absoluteFill} resizeMode="cover" />
               <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} viewBox="0 0 300 280" preserveAspectRatio="none">
                 <Defs>
-                  <LinearGradient id="pbBg" x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor={top} />
-                    <Stop offset="1" stopColor={bot} />
-                  </LinearGradient>
                   <LinearGradient id="pbFade" x1="0" y1="0" x2="0" y2="1">
                     <Stop offset="0.45" stopColor={c.surface} stopOpacity="0" />
                     <Stop offset="0.82" stopColor={c.surface} stopOpacity="0.85" />
                     <Stop offset="1" stopColor={c.surface} stopOpacity="1" />
                   </LinearGradient>
                 </Defs>
-                {!poster && <Rect width={300} height={280} fill="url(#pbBg)" />}
+                {!POSTER_ASSET[season.month] && <Rect width={300} height={280} fill={top} opacity={0.4} />}
                 <Rect width={300} height={280} fill="url(#pbFade)" />
               </Svg>
               <Text style={s.composer}>{season.composer}</Text>

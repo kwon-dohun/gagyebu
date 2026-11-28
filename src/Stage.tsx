@@ -5,6 +5,7 @@ import ParticleLayer from './ParticleLayer';
 import { DYN_COLOR, DynamicLevel, MEMBER_NAME, SeasonConfig } from './season';
 import { c, serif } from './theme';
 
+const STAGE_HALL = require('../assets/stage-hall.jpg');
 const STAGE_ASSET: Partial<Record<number, ImageSourcePropType>> = {
   12: require('../assets/stage-12.jpg'),
 };
@@ -14,6 +15,7 @@ const SPRITE_IMG: Record<string, ImageSourcePropType> = {
   violin: require('../assets/musician-violin.png'),
   cello: require('../assets/musician-cello.png'),
   celesta: require('../assets/musician-celesta.png'),
+  percussion: require('../assets/musician-percussion.png'),
   flute: require('../assets/musician-flute.png'),
   clarinet: require('../assets/musician-clarinet.png'),
   horn: require('../assets/musician-horn.png'),
@@ -22,19 +24,19 @@ const SPRITE_IMG: Record<string, ImageSourcePropType> = {
   harp: require('../assets/musician-harp.png'),
 };
 
-// 무대 안 단원 자리(무대 너비·높이에 대한 비율). 등급이 오르는 순서대로 앞에서부터 쓴다.
+// 무대 안 단원 자리(무대 너비·높이에 대한 비율). 나무 무대 바닥 위에 자연스럽게 배치한다.
 const SLOT: Record<string, [number, number]> = {
-  conductor: [0.5, 0.54],
-  violin: [0.27, 0.57],
-  cello: [0.71, 0.57],
-  flute: [0.37, 0.45],
-  clarinet: [0.63, 0.45],
-  horn: [0.16, 0.48],
-  trumpet: [0.83, 0.48],
-  timpani: [0.5, 0.39],
-  harp: [0.09, 0.56],
+  conductor: [0.5, 0.6],
+  violin: [0.27, 0.62],
+  cello: [0.71, 0.62],
+  flute: [0.37, 0.5],
+  clarinet: [0.63, 0.5],
+  horn: [0.16, 0.53],
+  trumpet: [0.83, 0.53],
+  timpani: [0.5, 0.44],
+  harp: [0.09, 0.61],
 };
-const GUEST_SLOT: [number, number] = [0.87, 0.59]; // 시즌 객원 단원은 무대 우측
+const GUEST_SLOT: [number, number] = [0.86, 0.63]; // 시즌 객원 단원은 무대 우측
 
 const reduceMotion = () => {
   const [r, setR] = useState(false);
@@ -90,7 +92,7 @@ function Member({ id, dyn, x, y, d, w, i, still }: { id: string; dyn: DynamicLev
     const timer = setTimeout(() => loop.start(), (i % 4) * 180); // 단원마다 박자를 조금씩 어긋나게
     return () => { clearTimeout(timer); loop.stop(); };
   }, [ms, still]);
-  const base = id === 'harp' ? w * 0.37 : id === 'timpani' ? w * 0.36 : id === 'horn' || id === 'celesta' ? w * 0.34 : w * 0.29;
+  const base = id === 'harp' ? w * 0.37 : id === 'timpani' || id === 'percussion' ? w * 0.36 : id === 'horn' || id === 'celesta' ? w * 0.34 : w * 0.29;
   const size = base * (0.78 + (d - 0.4) * 0.85); // 뒤에 있을수록 작게
   return (
     <Animated.View style={{ position: 'absolute', left: x - size / 2, top: y - size * 0.58, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -amp] }) }] }}>
@@ -125,26 +127,22 @@ export default memo(function Stage({ season, dyn, members, speaker, text, height
     }, 240);
     return () => clearTimeout(t);
   }, [beat, still]);
-  const [top, bot] = season.theme.bgGradient;
-  const stageBg = STAGE_ASSET[season.month];
+  const [top] = season.theme.bgGradient;
+  const stageBg = STAGE_ASSET[season.month] ?? STAGE_HALL;
   const all = [...members, season.guestMusician.id];
   return (
     <View style={[s.stage, { height: h }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
         <>
-          {stageBg && <Image source={stageBg} style={StyleSheet.absoluteFill} resizeMode="cover" />}
+          <Image source={stageBg} style={StyleSheet.absoluteFill} resizeMode="cover" />
           <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
             <Defs>
-              <LinearGradient id="stageFallback" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={top} />
-                <Stop offset="1" stopColor={bot} />
-              </LinearGradient>
               <RadialGradient id="vig" cx="50%" cy="52%" r="72%">
                 <Stop offset="0.52" stopColor={col} stopOpacity="0" />
                 <Stop offset="1" stopColor={col} stopOpacity="0.45" />
               </RadialGradient>
             </Defs>
-            {!stageBg && <Rect width={w} height={h} fill="url(#stageFallback)" />}
+            {!STAGE_ASSET[season.month] && <Rect width={w} height={h} fill={top} opacity={0.34} />}
             {/* 다이내믹 스포트라이트 */}
             <Path d={`M${w * 0.42} 0 L${w * 0.58} 0 L${w * 0.88} ${h * 0.84} L${w * 0.12} ${h * 0.84} Z`} fill={col} opacity={dyn === 'ff' ? 0.22 : dyn === 'mf' ? 0.1 : 0.16} />
             {dyn === 'ff' && <Rect width={w} height={h} fill="url(#vig)" />}
