@@ -139,13 +139,13 @@ function Member({ id, dyn, x, y, d, w, i, still, onTap }: { id: string; dyn: Dyn
 const NOTES = ['♪', '♫', '♬'];
 
 // 연주 중인 단원들 위로 음표가 둥실 피어오른다
-function FloatingNotes({ w, h, dyn, still }: { w: number; h: number; dyn: DynamicLevel; still: boolean }) {
+function FloatingNotes({ w, h, dyn, still, subtle }: { w: number; h: number; dyn: DynamicLevel; still: boolean; subtle?: boolean }) {
   const count = dyn === 'ff' ? 8 : dyn === 'mf' ? 5 : 3;
   const col = DYN_COLOR[dyn];
   const items = useMemo(() => Array.from({ length: count }, (_, i) => i), [count]);
   if (still || w <= 0) return null;
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, subtle && { opacity: 0.7 }]}>
       {items.map((i) => (
         <NoteDrift key={`${dyn}-${i}`} i={i} w={w} h={h} dyn={dyn} col={col} />
       ))}
@@ -291,7 +291,7 @@ export default memo(function Stage({ season, dyn, members, exp, speaker, text, h
           </Animated.View>
           {dyn === 'ff' && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderWidth: 2, borderRadius: 24, borderColor: col, opacity: ffPulse }]} />}
           <ParticleLayer type={season.theme.particleType} w={w} h={h} still={still} layer="bg" />
-          <FloatingNotes w={w} h={h} dyn={dyn} still={still} />
+          <FloatingNotes w={w} h={h} dyn={dyn} still={still} subtle={season.month === 12} />
           {all.map((id, i) => {
             const [fx, fy] = id === season.guestMusician.id ? GUEST_SLOT : SLOT[id];
             return <Member key={id} id={id} dyn={dyn} x={fx * w} y={fy * h} d={fy} w={w} i={i} still={still} onTap={handleTapMember} />;

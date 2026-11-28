@@ -12,7 +12,7 @@ type Spec = {
 };
 
 const BG_SPEC: Record<Particle, Spec> = {
-  snow: { color: '#ffffff', size: [2, 4.5], ms: [6500, 12000], n: 22, o: 0.65, mode: 'fall' },
+  snow: { color: '#E8F2FF', size: [1.8, 3.8], ms: [8500, 15000], n: 34, o: 0.62, mode: 'fall' },
   gold: { color: '#f2c75c', size: [2, 4], ms: [6000, 11000], n: 22, o: 0.72, mode: 'fall' },
   petal: { color: '#f6b3c8', size: [4.5, 8], ms: [7500, 13000], n: 18, o: 0.72, mode: 'diagonal' },
   star: { color: '#ffffff', size: [1.5, 3.2], ms: [1800, 4200], n: 28, o: 0.92, mode: 'twinkle' },
@@ -21,7 +21,7 @@ const BG_SPEC: Record<Particle, Spec> = {
 };
 
 const FG_SPEC: Partial<Record<Particle, Spec>> = {
-  snow: { color: '#ffffff', size: [3.5, 6.5], ms: [5000, 9500], n: 16, o: 0.88, mode: 'fall' },
+  snow: { color: '#ffffff', size: [4, 7.5], ms: [6000, 10500], n: 14, o: 0.52, mode: 'fall' },
   petal: { color: '#ffd1e0', size: [5, 8.5], ms: [6200, 10500], n: 8, o: 0.82, mode: 'diagonal' },
   gold: { color: '#ffe38a', size: [2.5, 4.5], ms: [5200, 9200], n: 8, o: 0.8, mode: 'fall' },
 };
@@ -90,18 +90,24 @@ function Dot({ k, spec, w, h, still, seed }: { k: Particle; spec: Spec; w: numbe
             { translateX: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, sway, 0] }) },
           ],
         };
-      default:
+      default: {
+        const flakeOpacity = k === 'snow' ? spec.o * (0.55 + r(6) * 0.45) : spec.o;
+        const wind = k === 'snow' ? 14 + r(7) * 18 : 0;
         return {
           top: 0,
           left: x - size / 2,
           opacity: k === 'gold'
             ? p.interpolate({ inputRange: [0, 0.3, 0.6, 1], outputRange: [spec.o * 0.5, spec.o, spec.o * 0.45, spec.o] })
-            : spec.o,
+            : k === 'snow'
+              ? p.interpolate({ inputRange: [0, 0.1, 0.85, 1], outputRange: [0, flakeOpacity, flakeOpacity * 0.8, 0] })
+              : flakeOpacity,
           transform: [
-            { translateY: p.interpolate({ inputRange: [0, 1], outputRange: [-10, h + 8] }) },
-            { translateX: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, sway, 0] }) },
+            { translateY: p.interpolate({ inputRange: [0, 1], outputRange: [-14, h + 10] }) },
+            { translateX: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [-wind * 0.4, sway * 0.7 + wind * 0.3, wind] }) },
           ],
+          ...(k === 'snow' ? { shadowColor: '#ffffff', shadowOpacity: 0.7, shadowRadius: size * 0.7, shadowOffset: { width: 0, height: 0 } } : null),
         };
+      }
     }
   })();
 
