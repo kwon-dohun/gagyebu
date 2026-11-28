@@ -47,7 +47,7 @@ function Home() {
     return () => { sub.remove(); clearInterval(id); };
   }, []);
 
-  const { height: winH } = useWindowDimensions();
+  const { width: winW, height: winH } = useWindowDimensions();
   const [book, setBook] = useState(false); // 프로그램 북
   const [tip, setTip] = useState(0); // 코칭이 여러 개일 때 지금 말하는 차례
   const cyc = cycleOf(today, store.startDay);
@@ -93,12 +93,14 @@ function Home() {
   const who = hint?.who ?? members[Number(today.slice(8)) % members.length];
   const speaker = hint ? MEMBER_NAME[hint.who] : speakerName(who, season);
   const text = hint ? hint.text : recorded.has(today) ? LINES[dyn] : WAITING;
-  const stageH = Math.round(Math.min(420, Math.max(300, winH * 0.45)));
+  const stageW = Math.min(Math.max(280, winW - 32), 488);
+  const stageH = Math.round(Math.min(460, Math.max(300, Math.min(winH * 0.48, stageW * 0.92))));
   const quiet = store.noSpend.includes(selected);
 
   return (
     <View style={s.root}>
       <ScrollView contentContainerStyle={{ paddingTop: Math.max(4, insets.top - 4), paddingBottom: insets.bottom + 120, paddingHorizontal: 16 }}>
+        <View style={s.col}>
         <View style={s.header}>
           <Text style={s.range} numberOfLines={1}>{season.month}월 정기 연주회 · {mv + 1}악장</Text>
           <Text style={s.dday}>D-{cyc.left}</Text>
@@ -176,10 +178,10 @@ function Home() {
             ))}
           </View>
         )}
-
+        </View>
       </ScrollView>
 
-      <Pressable onPress={() => { setEditing(null); setAdding(true); }} style={[s.fab, { bottom: insets.bottom + 24 }]} accessibilityLabel="기록 추가">
+      <Pressable onPress={() => { setEditing(null); setAdding(true); }} style={[s.fab, { bottom: insets.bottom + 24, right: Math.max(20, (winW - 520) / 2 + 20) }]} accessibilityLabel="기록 추가">
         <Svg width={64} height={64} style={StyleSheet.absoluteFill}>
           <Defs>
             <LinearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
@@ -225,6 +227,7 @@ export default function App() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: c.bg },
+  col: { width: '100%', maxWidth: 520, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', height: 48, marginBottom: 8, zIndex: 1 },
   range: { flex: 1, color: c.text, fontSize: 15, fontWeight: '600', fontFamily: serif },
   dday: { color: c.accent, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'], paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, overflow: 'hidden', marginRight: 4 },

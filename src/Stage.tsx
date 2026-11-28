@@ -87,7 +87,7 @@ function Member({ id, dyn, x, y, d, w, i, still }: { id: string; dyn: DynamicLev
     const timer = setTimeout(() => loop.start(), (i % 4) * 180); // 단원마다 박자를 조금씩 어긋나게
     return () => { clearTimeout(timer); loop.stop(); };
   }, [ms, still]);
-  const base = id === 'celesta' ? w * 0.34 : w * 0.29;
+  const base = id === 'harp' ? w * 0.37 : id === 'timpani' ? w * 0.36 : id === 'horn' || id === 'celesta' ? w * 0.34 : w * 0.29;
   const size = base * (0.78 + (d - 0.4) * 0.85); // 뒤에 있을수록 작게
   return (
     <Animated.View style={{ position: 'absolute', left: x - size / 2, top: y - size * 0.58, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -amp] }) }] }}>
@@ -97,13 +97,14 @@ function Member({ id, dyn, x, y, d, w, i, still }: { id: string; dyn: DynamicLev
 }
 
 const P: Record<Particle, { color: string; size: [number, number]; ms: [number, number]; up?: boolean; n: number; o: number }> = {
-  snow: { color: '#fff', size: [2, 4.5], ms: [7000, 13000], n: 24, o: 0.78 },
+  snow: { color: '#fff', size: [2, 4.5], ms: [6500, 12000], n: 22, o: 0.65 },
   gold: { color: '#f2c75c', size: [2, 4], ms: [6000, 11000], n: 20, o: 0.75 },
   petal: { color: '#f6b3c8', size: [4, 7], ms: [8000, 14000], n: 18, o: 0.78 },
   star: { color: '#fff', size: [1.5, 3], ms: [1800, 4200], n: 26, o: 0.95 },
   ember: { color: '#ff8a3c', size: [2, 4], ms: [4000, 8000], up: true, n: 20, o: 0.85 },
   mist: { color: '#cfd8ff', size: [60, 120], ms: [16000, 26000], n: 6, o: 0.035 },
 };
+const SNOW_FG: (typeof P)[Particle] = { color: '#ffffff', size: [3.5, 6.5], ms: [5000, 9500], n: 16, o: 0.88 };
 
 function Dot({ k, type, w, h, still, seed }: { k: Particle; type: (typeof P)[Particle]; w: number; h: number; still: boolean; seed: number }) {
   const p = useRef(new Animated.Value(0)).current;
@@ -145,6 +146,7 @@ export default memo(function Stage({ season, dyn, members, speaker, text, height
   const still = reduceMotion();
   const col = DYN_COLOR[dyn];
   const seeds = useMemo(() => Array.from({ length: P[season.theme.particleType].n }, (_, i) => i + 1), [season.theme.particleType]);
+  const fgSeeds = useMemo(() => (season.theme.particleType === 'snow' ? Array.from({ length: SNOW_FG.n }, (_, i) => i + 101) : []), [season.theme.particleType]);
   const [top] = season.theme.bgGradient;
   const all = [...members, season.guestMusician.id];
   return (
@@ -154,11 +156,6 @@ export default memo(function Stage({ season, dyn, members, speaker, text, height
           <Image source={STAGE_BG} style={StyleSheet.absoluteFill} resizeMode="cover" />
           <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
             <Defs>
-              <LinearGradient id="floorFade" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0.52" stopColor="#0B0D12" stopOpacity="0" />
-                <Stop offset="0.82" stopColor="#0B0D12" stopOpacity="0.68" />
-                <Stop offset="1" stopColor="#0B0D12" stopOpacity="0.92" />
-              </LinearGradient>
               <RadialGradient id="vig" cx="50%" cy="52%" r="72%">
                 <Stop offset="0.52" stopColor={col} stopOpacity="0" />
                 <Stop offset="1" stopColor={col} stopOpacity="0.45" />
@@ -186,6 +183,7 @@ export default memo(function Stage({ season, dyn, members, speaker, text, height
             </Defs>
             <Rect width={w} height={h} fill="url(#bottomFade)" />
           </Svg>
+          {fgSeeds.map((sd) => <Dot key={'snow-fg-' + sd} k="snow" type={SNOW_FG} w={w} h={h} still={still} seed={sd} />)}
           <Pressable onPress={onBubble} style={[s.bubble, { borderColor: col + '44' }]} accessibilityLabel="단원의 한마디">
             <Text style={[s.who, { color: col }]}>{speaker}</Text>
             <Text style={s.say}>{text}</Text>
