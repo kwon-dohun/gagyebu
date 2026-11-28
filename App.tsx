@@ -50,6 +50,7 @@ function Home() {
   const { width: winW, height: winH } = useWindowDimensions();
   const [book, setBook] = useState(false); // 프로그램 북
   const [tip, setTip] = useState(0); // 코칭이 여러 개일 때 지금 말하는 차례
+  const [beat, setBeat] = useState(0); // 기록 직후 무대 말풍선 한 박자 연출
   const cyc = cycleOf(today, store.startDay);
   const season = seasonOf(cyc);
   const hints = coach(store.txs, today, cyc);
@@ -119,7 +120,7 @@ function Home() {
           </Pressable>
         </View>
 
-        <Stage season={season} dyn={dyn} members={members} speaker={speaker} text={text} height={stageH} onBubble={() => setTip((t) => t + 1)} />
+        <Stage season={season} dyn={dyn} members={members} speaker={speaker} text={text} height={stageH} beat={beat} onBubble={() => setTip((t) => t + 1)} />
 
         <View style={s.numbar}>
           <View>
@@ -199,8 +200,8 @@ function Home() {
       <AddSheet
         visible={adding} date={selected} edit={editing}
         onClose={() => { setAdding(false); setEditing(null); }}
-        onSave={(t, repeat) => (editing ? store.edit(editing.id, t) : store.add(t, repeat))}
-        onNoSpend={store.addNoSpend}
+        onSave={(t, repeat) => { editing ? store.edit(editing.id, t) : store.add(t, repeat); setBeat((n) => n + 1); }}
+        onNoSpend={(d) => { store.addNoSpend(d); setBeat((n) => n + 1); }}
       />
       <ProgramBook
         visible={book} season={season} movement={mv} exp={exp}

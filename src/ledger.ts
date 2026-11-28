@@ -17,9 +17,12 @@ export const todayStr = () => {
 // 예전 '카페' 옵션은 '외식'(meal)으로 합쳐졌다.
 const fixCat = (c: string) => (c === 'cafe' ? 'meal' : c);
 export const migrate = (s: State): State => ({
+  ...empty,
   ...s,
-  txs: s.txs.map((t) => ({ ...t, category: fixCat(t.category) })),
-  rules: s.rules.map((r) => ({ ...r, category: fixCat(r.category) })),
+  noSpend: s.noSpend ?? [],
+  posterSeen: s.posterSeen ?? null,
+  txs: (s.txs ?? []).map((t) => ({ ...t, category: fixCat(t.category) })),
+  rules: (s.rules ?? []).map((r) => ({ ...r, category: fixCat(r.category) })),
 });
 
 // 앱을 열 때 결제일이 지난 정기 항목을 그 날짜로 기록에 채운다.

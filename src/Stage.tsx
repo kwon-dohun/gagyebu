@@ -138,13 +138,32 @@ function Dot({ k, type, w, h, still, seed }: { k: Particle; type: (typeof P)[Par
   return <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: size, height: k === 'petal' ? size * 0.65 : size, borderRadius: size, backgroundColor: type.color }, style as object]} />;
 }
 
-type Props = { season: SeasonConfig; dyn: DynamicLevel; members: string[]; speaker: string; text: string; height: number; onBubble?: () => void };
+type Props = { season: SeasonConfig; dyn: DynamicLevel; members: string[]; speaker: string; text: string; height: number; beat?: number; onBubble?: () => void };
 
 // 콘서트홀 무대: 페인터리 무대 배경 + 다이내믹 조명 + 파티클 + 단원 일러스트 + 하단 말풍선.
-export default memo(function Stage({ season, dyn, members, speaker, text, height: h, onBubble }: Props) {
+export default memo(function Stage({ season, dyn, members, speaker, text, height: h, beat = 0, onBubble }: Props) {
   const [w, setW] = useState(0);
   const still = reduceMotion();
   const col = DYN_COLOR[dyn];
+  const ffPulse = useRef(new Animated.Value(0.35)).current;
+  const bubblePop = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (still || dyn !== 'ff') { ffPulse.setValue(0.35); return; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(ffPulse, { toValue: 0.72, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+      Animated.timing(ffPulse, { toValue: 0.3, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [dyn, still]);
+  useEffect(() => {
+    if (!beat || still) return;
+    bubblePop.setValue(0.94);
+    const t = setTimeout(() => {
+      Animated.spring(bubblePop, { toValue: 1, friction: 6, tension: 120, useNativeDriver: false }).start();
+    }, 240);
+    return () => clearTimeout(t);
+  }, [beat, still]);
   const seeds = useMemo(() => Array.from({ length: P[season.theme.particleType].n }, (_, i) => i + 1), [season.theme.particleType]);
   const fgSeeds = useMemo(() => (season.theme.particleType === 'snow' ? Array.from({ length: SNOW_FG.n }, (_, i) => i + 101) : []), [season.theme.particleType]);
   const [top] = season.theme.bgGradient;
@@ -167,6 +186,7 @@ export default memo(function Stage({ season, dyn, members, speaker, text, height
             {dyn === 'ff' && <Rect width={w} height={h} fill="url(#vig)" />}
             {dyn === 'pp' && <Rect width={w} height={h} fill="#0a1630" opacity={0.28} />}
           </Svg>
+          {dyn === 'ff' && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderWidth: 2, borderRadius: 24, borderColor: col, opacity: ffPulse }]} />}
           {seeds.map((sd) => <Dot key={season.theme.particleType + sd} k={season.theme.particleType} type={P[season.theme.particleType]} w={w} h={h} still={still} seed={sd} />)}
           {all.map((id, i) => {
             const [fx, fy] = id === season.guestMusician.id ? GUEST_SLOT : SLOT[id];
@@ -184,10 +204,12 @@ export default memo(function Stage({ season, dyn, members, speaker, text, height
             <Rect width={w} height={h} fill="url(#bottomFade)" />
           </Svg>
           {fgSeeds.map((sd) => <Dot key={'snow-fg-' + sd} k="snow" type={SNOW_FG} w={w} h={h} still={still} seed={sd} />)}
-          <Pressable onPress={onBubble} style={[s.bubble, { borderColor: col + '44' }]} accessibilityLabel="단원의 한마디">
-            <Text style={[s.who, { color: col }]}>{speaker}</Text>
-            <Text style={s.say}>{text}</Text>
-          </Pressable>
+          <Animated.View style={[s.bubbleWrap, { transform: [{ scale: bubblePop }] }]}>
+            <Pressable onPress={onBubble} style={[s.bubble, { borderColor: col + '44' }]} accessibilityLabel="단원의 한마디">
+              <Text style={[s.who, { color: col }]}>{speaker}</Text>
+              <Text style={s.say}>{text}</Text>
+            </Pressable>
+          </Animated.View>
         </>
       )}
     </View>
@@ -198,7 +220,8 @@ export const speakerName = (id: string, season: SeasonConfig) => (id === season.
 
 const s = StyleSheet.create({
   stage: { borderRadius: 24, overflow: 'hidden', backgroundColor: c.surface, borderWidth: 1, borderColor: c.line },
-  bubble: { position: 'absolute', left: 12, right: 12, bottom: 12, minHeight: 48, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: 'rgba(11,13,18,0.82)', borderWidth: 1 },
+  bubbleWrap: { position: 'absolute', left: 12, right: 12, bottom: 12 },
+  bubble: { minHeight: 48, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: 'rgba(11,13,18,0.82)', borderWidth: 1 },
   who: { fontSize: 11, fontWeight: '600', marginBottom: 2, letterSpacing: 0.3 },
   say: { color: c.text, fontSize: 14, lineHeight: 20, fontFamily: serif, ...({ wordBreak: 'keep-all' } as object) },
 });
