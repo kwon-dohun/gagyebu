@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Archive, SeasonConfig, rankOf } from './season';
 import { c, serif } from './theme';
 
+const POSTER_12 = require('../assets/poster-12.jpg');
 const RANGE = ['1~7일차', '8~15일차', '16~23일차', '24일차~말일'];
 type Props = { visible: boolean; season: SeasonConfig; movement: number; exp: number; past: Archive[]; onClose: () => void };
 
-// 시즌 표지(매달 10일 자동으로 열린다) + 4악장 해설 + 객원 단원 + 지난 시즌 아카이브. 포스터 그림은 에셋이 준비되면 이미지로 바꾼다.
+// 시즌 표지(매달 10일 자동으로 열린다) + 4악장 해설 + 객원 단원 + 지난 시즌 아카이브.
 export default function ProgramBook({ visible, season, movement, exp, past, onClose }: Props) {
   const { height } = useWindowDimensions();
   const [tab, setTab] = useState<'now' | 'past'>('now');
   useEffect(() => { if (visible) setTab('now'); }, [visible]);
-  const [top, bottom] = season.theme.bgGradient;
+  const [top] = season.theme.bgGradient;
   const gold = season.theme.accentColor;
   const rank = rankOf(exp);
   return (
@@ -21,13 +22,17 @@ export default function ProgramBook({ visible, season, movement, exp, past, onCl
         <View style={[s.book, { maxHeight: height * 0.9 }]}>
           <ScrollView contentContainerStyle={{ paddingBottom: 8 }}>
             <View style={s.poster}>
-              <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice">
-                <Defs><LinearGradient id="pb" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={top} /><Stop offset="1" stopColor={bottom} /></LinearGradient></Defs>
-                <Rect width={300} height={220} fill="url(#pb)" />
-                <Rect x={10} y={10} width={280} height={200} rx={6} fill="none" stroke={gold} strokeOpacity={0.6} strokeWidth={1.2} />
-                <Rect x={16} y={16} width={268} height={188} rx={4} fill="none" stroke={gold} strokeOpacity={0.25} strokeWidth={0.8} />
-                <Path d="M150 34 L154 46 L166 46 L156 53 L160 65 L150 58 L140 65 L144 53 L134 46 L146 46 Z" fill={gold} opacity={0.85} />
-                {[[50, 40], [250, 44], [78, 74], [226, 78], [34, 120], [268, 116]].map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={1.6} fill={gold} opacity={0.6} />)}
+              <Image source={POSTER_12} style={StyleSheet.absoluteFill} resizeMode="cover" />
+              <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} viewBox="0 0 300 280" preserveAspectRatio="none">
+                <Defs>
+                  <LinearGradient id="pbFade" x1="0" y1="0" x2="0" y2="1">
+                    <Stop offset="0.45" stopColor={c.surface} stopOpacity="0" />
+                    <Stop offset="0.82" stopColor={c.surface} stopOpacity="0.85" />
+                    <Stop offset="1" stopColor={c.surface} stopOpacity="1" />
+                  </LinearGradient>
+                </Defs>
+                {season.month !== 12 && <Rect width={300} height={280} fill={top} opacity={0.45} />}
+                <Rect width={300} height={280} fill="url(#pbFade)" />
               </Svg>
               <Text style={s.composer}>{season.composer}</Text>
               <Text style={s.piece}>{season.pieceTitle}</Text>
@@ -78,9 +83,9 @@ export default function ProgramBook({ visible, season, movement, exp, past, onCl
 }
 
 const s = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: '#000b', justifyContent: 'center', padding: 20 },
+  scrim: { flex: 1, backgroundColor: '#000c', justifyContent: 'center', padding: 20 },
   book: { backgroundColor: c.surface, borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: c.line, width: '100%', maxWidth: 440, alignSelf: 'center' },
-  poster: { height: 220, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 26, paddingHorizontal: 24 },
+  poster: { height: 280, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 20, paddingHorizontal: 24, overflow: 'hidden' },
   composer: { color: '#E5A93C', fontSize: 13, letterSpacing: 2, fontFamily: serif },
   piece: { color: c.text, fontSize: 22, fontWeight: '700', textAlign: 'center', marginTop: 4, fontFamily: serif, ...({ wordBreak: 'keep-all' } as object) },
   seasonTitle: { color: c.mute, fontSize: 13, marginTop: 6, fontFamily: serif },

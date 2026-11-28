@@ -125,14 +125,14 @@ function Home() {
             <Text style={s.num}>{won(b.todayVar)}<Unit size={16} /></Text>
           </View>
           <View style={s.numRight}>
-            <View style={[s.badge, { borderColor: DYN_COLOR[dyn] }]}>
+            <View style={[s.badge, { borderColor: DYN_COLOR[dyn], backgroundColor: DYN_COLOR[dyn] + '18' }]}>
               <Text style={[s.badgeText, { color: DYN_COLOR[dyn] }]}>{dyn}</Text>
             </View>
             <Text style={s.measure}>{recorded.has(today) ? '♪ 오늘 마디 완료' : '오늘 마디 비어 있음'}</Text>
           </View>
         </View>
 
-        <View style={{ marginTop: 8 }}>
+        <View style={s.calCard}>
           <Calendar
             pages={[-1, 0, 1].map((n) => cycleDays(shiftCycle(cyc, store.startDay, view + n)))} title={`${md(vc.start)} – ${md(vc.end)}`} txs={store.txs} recorded={recorded} today={today} selected={selected}
             onSelect={(d) => { setSelected(d); setOpenId(null); }}
@@ -227,14 +227,15 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: c.bg },
   header: { flexDirection: 'row', alignItems: 'center', height: 48, marginBottom: 8, zIndex: 1 },
   range: { flex: 1, color: c.text, fontSize: 15, fontWeight: '600', fontFamily: serif },
-  dday: { color: c.mute, fontSize: 13, fontVariant: ['tabular-nums'], marginRight: 2 },
-  numbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 56, marginTop: 14 },
+  dday: { color: c.accent, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'], paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, overflow: 'hidden', marginRight: 4 },
+  numbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 18, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line },
   numLabel: { color: c.mute, fontSize: 12 },
   num: { color: c.text, fontSize: 28, fontWeight: '700', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   numRight: { alignItems: 'flex-end', gap: 4 },
   badge: { paddingHorizontal: 12, height: 26, borderRadius: 13, borderWidth: 1.5, justifyContent: 'center' },
   badgeText: { fontSize: 14, fontStyle: 'italic', fontWeight: '700', fontFamily: serif },
   measure: { color: c.mute, fontSize: 12 },
+  calCard: { marginTop: 12, paddingHorizontal: 10, paddingTop: 6, paddingBottom: 10, borderRadius: 20, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line },
   gear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   dayHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 32, marginBottom: 10 },
   dayTitle: { color: c.text, fontSize: 17, fontWeight: '600' },
