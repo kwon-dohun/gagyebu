@@ -26,4 +26,7 @@ assert.equal(m.startDay, 10);
 assert.deepEqual(m.rules, [netflix]);
 // 서버 쪽에 필드가 빠져 있어도 깨지지 않는다
 assert.equal(merge({ goal: 0 } as State, local).txs.length, 2);
+// 무소비 날짜는 두 기기 것을 합친다(중복 없이 날짜순)
+assert.deepEqual(merge({ ...server, noSpend: ['2026-11-03', '2026-11-05'] }, { ...local, noSpend: ['2026-11-05', '2026-11-04'] }).noSpend, ['2026-11-03', '2026-11-04', '2026-11-05']);
+assert.deepEqual(merge({ goal: 0 } as State, local).noSpend, []);
 console.log('ledger: all passed');

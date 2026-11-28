@@ -96,5 +96,5 @@ const s = StyleSheet.create({
   delText: { color: c.expense, fontSize: 14 },
   logoutText: { color: c.text, fontSize: 14 },
   done: { height: 54, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
-  doneText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  doneText: { color: c.onAccent, fontSize: 17, fontWeight: '700' },
 });

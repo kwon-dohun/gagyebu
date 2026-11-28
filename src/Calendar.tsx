@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Ellipse, Line, Path } from 'react-native-svg';
 import { Tx } from './store';
 import { c, colorOf } from './theme';
 
@@ -13,13 +14,27 @@ const dow = (s: string) => {
 };
 
 // pages: [이전, 지금 보는, 다음] 주기의 날짜들. 가운데 장이 보이는 달이다.
-type Props = { pages: string[][]; title: string; txs: Tx[]; today: string; selected: string; onSelect: (d: string) => void; onPrev: () => void; onNext: () => void };
+type Props = { pages: string[][]; title: string; txs: Tx[]; recorded: Set<string>; today: string; selected: string; onSelect: (d: string) => void; onPrev: () => void; onNext: () => void };
 
-// 주기 전체를 일~토 주 단위로 펼친다. 날짜는 숫자만, 그날 쓴 구분 색 점은 숫자 아래에 최대 3개 찍는다.
+// 악보 달력: 기록한 날은 음표 도장과 그날 쓴 구분 색 점(최대 3개), 기록 없이 지난 날은 흐린 쉼표.
+const Note = () => (
+  <Svg width={12} height={14} viewBox="0 0 12 14">
+    <Ellipse cx={4} cy={11} rx={3.2} ry={2.3} fill={c.accent} rotation={-20} origin="4,11" />
+    <Line x1={6.9} y1={10.6} x2={6.9} y2={1.5} stroke={c.accent} strokeWidth={1.3} strokeLinecap="round" />
+    <Path d="M7 1.5 Q11 3 10 7" stroke={c.accent} strokeWidth={1.3} fill="none" strokeLinecap="round" />
+  </Svg>
+);
+const Rest = () => (
+  <Svg width={12} height={14} viewBox="0 0 12 14">
+    <Path d="M4 1.5 L8 5 L4.5 8 L8 11 Q4 11 4.5 13.5" stroke={c.mute} strokeOpacity={0.5} strokeWidth={1.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
+// 주기 전체를 일~토 주 단위로 펼친다.
 // 지금 달만 자리를 차지하고(높이도 이 달 기준), 이전·다음 달은 양옆에 붙어 있다가 손가락을 따라 함께 밀린다.
 // 놓으면 정확히 한 장만 미끄러지고, 다 넘어간 뒤 달을 바꾸면서 같은 프레임에 위치를 0으로 되돌린다.
 // 브라우저 스크롤(관성)에 맡기지 않아서 한 번에 두 장이 넘어가는 일이 없다.
-export default function Calendar({ pages, title, txs, today, selected, onSelect, onPrev, onNext }: Props) {
+export default function Calendar({ pages, title, txs, recorded, today, selected, onSelect, onPrev, onNext }: Props) {
   const [w, setW] = useState(0);
   const tx = useRef(new Animated.Value(0)).current;
   const busy = useRef(false);
@@ -86,14 +101,17 @@ export default function Calendar({ pages, title, txs, today, selected, onSelect,
               const isToday = date === today;
               const showMonth = d === 1 || date === days[0];
               const colors = dots(date);
+              const rec = recorded.has(date);
+              const missed = !rec && date < today;
               // 기록 없는 지난 날은 숫자를 흐리게 해서, 기록이 있는 날과 오늘·선택한 날이 눈에 띄게 한다.
-              const quiet = colors.length === 0 && !isToday && !sel && date <= today;
+              const quiet = !rec && !isToday && !sel && date <= today;
               return (
                 <Pressable key={j} onPress={() => onSelect(date)} style={s.cell} accessibilityLabel={`${m}월 ${d}일`}>
                   {showMonth && <Text style={s.month}>{m}월</Text>}
                   <View style={[s.circle, sel && s.sel, isToday && s.today]}>
                     <Text style={[s.num, date > today && s.future, quiet && s.quiet, sel && s.numSel]}>{d}</Text>
                   </View>
+                  <View style={s.stamp}>{rec ? <Note /> : missed ? <Rest /> : null}</View>
                   <View style={s.dots}>
                     {colors.map((col, k) => (
                       <View key={k} style={[s.dot, { backgroundColor: col }]} />
@@ -148,16 +166,17 @@ const s = StyleSheet.create({
   side: { position: 'absolute', top: 0 },
   row: { flexDirection: 'row', gap: 4 },
   week: { flex: 1, textAlign: 'center', color: c.mute, fontSize: 12, paddingBottom: 4 },
-  cell: { flex: 1, height: 62, alignItems: 'center' },
+  cell: { flex: 1, height: 74, alignItems: 'center' },
   // 평소 날짜는 배경 없이 숫자만 둔다. 오늘(테두리)과 선택한 날(배경)만 원으로 표시한다.
-  circle: { marginTop: 12, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
-  sel: { backgroundColor: 'rgba(139,124,255,0.22)' },
+  circle: { marginTop: 12, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
+  sel: { backgroundColor: 'rgba(229,169,60,0.2)' },
   today: { borderColor: c.accent },
   num: { color: c.text, fontSize: 15, fontVariant: ['tabular-nums'] },
   numSel: { fontWeight: '700' },
   month: { position: 'absolute', top: 0, left: 0, right: 0, textAlign: 'center', color: c.mute, fontSize: 10 },
   future: { color: c.mute },
   quiet: { color: 'rgba(241,242,248,0.58)' },
-  dots: { flexDirection: 'row', gap: 3, marginTop: 5, height: 7 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
+  stamp: { height: 14, marginTop: 2 },
+  dots: { flexDirection: 'row', gap: 3, marginTop: 2, height: 6 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
 });

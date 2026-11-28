@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import Backdrop from './Backdrop';
 import { c } from './theme';
 
 // 로그인 안 하면 보이는 첫 화면. 로그인/가입은 아래 글자 하나로 바꾼다.
@@ -21,7 +20,6 @@ export default function Login({ onSubmit }: { onSubmit: (email: string, password
 
   return (
     <View style={s.root}>
-      <Backdrop />
       <View style={s.box}>
         <Text style={s.title}>가계부</Text>
         <Text style={s.sub}>{isNew ? '가입하면 기록이 서버에 저장돼서\n폰을 바꿔도 그대로예요.' : '로그인하고 이어서 기록해요.'}</Text>
@@ -54,7 +52,7 @@ const s = StyleSheet.create({
   input: { height: 52, borderRadius: 14, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, color: c.text, paddingHorizontal: 16, fontSize: 16 },
   error: { color: c.expense, fontSize: 14 },
   btn: { height: 54, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  btnText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  btnText: { color: c.onAccent, fontSize: 17, fontWeight: '700' },
   switch: { height: 44, alignItems: 'center', justifyContent: 'center' },
   switchText: { color: c.mute, fontSize: 14 },
 });

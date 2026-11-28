@@ -2,9 +2,10 @@ import { Rule, dueDates } from './rules';
 
 // rid: 정기 항목에서 나온 기록이면 그 항목의 id. 한도 계산에서 "날마다 쓰는 돈"과 구분하려고 쓴다.
 export type Tx = { id: string; amount: number; date: string; category: string; memo: string; rid?: string };
-export type State = { txs: Tx[]; startDay: number; rules: Rule[]; goal: number };
+// noSpend: 무소비로 기록한 날짜들. posterSeen: 프로그램 북 표지를 이미 본 시즌 id.
+export type State = { txs: Tx[]; startDay: number; rules: Rule[]; goal: number; noSpend: string[]; posterSeen: string | null };
 
-export const empty: State = { txs: [], startDay: 10, rules: [], goal: 0 };
+export const empty: State = { txs: [], startDay: 10, rules: [], goal: 0, noSpend: [], posterSeen: null };
 export const newId = () => String(Date.now()) + Math.random().toString(36).slice(2, 6);
 
 export const todayStr = () => {
@@ -37,6 +38,7 @@ export function applyRules(s: State, today: string): State {
 // 한계: 다른 기기에서 지운 기록이 되살아날 수 있다.
 export function merge(server: State, local: State): State {
   const byId = <T extends { id: string }>(a: T[], b: T[]) => [...new Map([...a, ...b].map((x) => [x.id, x])).values()];
-  return { ...local, txs: byId(server.txs ?? [], local.txs), rules: byId(server.rules ?? [], local.rules) };
+  const days = [...new Set([...(server.noSpend ?? []), ...local.noSpend])].sort();
+  return { ...local, txs: byId(server.txs ?? [], local.txs), rules: byId(server.rules ?? [], local.rules), noSpend: days };
 }
 
