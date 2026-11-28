@@ -1,68 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1d1850"/>
-      <stop offset="0.55" stop-color="#0d0b24"/>
-      <stop offset="1" stop-color="#06060e"/>
+    <linearGradient id="hallBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#191E2B"/>
+      <stop offset="0.55" stop-color="#0F1219"/>
+      <stop offset="1" stop-color="#0B0D12"/>
     </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0.5" stop-color="#6d5cff" stop-opacity="0.45"/>
-      <stop offset="1" stop-color="#6d5cff" stop-opacity="0"/>
+    <radialGradient id="spot" cx="50%" cy="38%" r="48%">
+      <stop offset="0" stop-color="#E5A93C" stop-opacity="0.28"/>
+      <stop offset="0.6" stop-color="#E5A93C" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#E5A93C" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="sphere" cx="34%" cy="28%" r="85%">
-      <stop offset="0" stop-color="#b7c0ff"/>
-      <stop offset="0.55" stop-color="#5a52e0"/>
-      <stop offset="1" stop-color="#241a84"/>
-    </radialGradient>
-    <linearGradient id="night" x1="0.3" y1="0.2" x2="0.95" y2="0.95">
-      <stop offset="0.35" stop-color="#05050f" stop-opacity="0"/>
-      <stop offset="1" stop-color="#05050f" stop-opacity="0.62"/>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7D57E"/>
+      <stop offset="0.55" stop-color="#E5A93C"/>
+      <stop offset="1" stop-color="#B97D1E"/>
     </linearGradient>
-    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.75"/>
-      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-    <radialGradient id="moon" cx="35%" cy="30%" r="80%">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.55" stop-color="#d4cfff"/>
-      <stop offset="1" stop-color="#7b70d8"/>
-    </radialGradient>
-    <clipPath id="disc"><circle cx="512" cy="500" r="270"/></clipPath>
   </defs>
-
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-
-  <!-- 별 -->
-  <g fill="#ffffff">
-    <circle cx="150" cy="170" r="5" opacity="0.7"/><circle cx="270" cy="110" r="3.5" opacity="0.5"/>
-    <circle cx="860" cy="150" r="5.5" opacity="0.8"/><circle cx="930" cy="330" r="3.5" opacity="0.5"/>
-    <circle cx="120" cy="620" r="4" opacity="0.5"/><circle cx="905" cy="760" r="5" opacity="0.7"/>
-    <circle cx="210" cy="880" r="3.5" opacity="0.5"/><circle cx="720" cy="905" r="4" opacity="0.6"/>
-    <circle cx="600" cy="90" r="3" opacity="0.5"/><circle cx="60" cy="400" r="3" opacity="0.4"/>
+  <rect width="1024" height="1024" fill="url(#hallBg)"/>
+  <circle cx="512" cy="440" r="440" fill="url(#spot)"/>
+  <!-- Concert hall arch -->
+  <path d="M 220 820 L 220 450 A 292 292 0 0 1 804 450 L 804 820" fill="none" stroke="#E5A93C" stroke-opacity="0.24" stroke-width="10"/>
+  <path d="M 268 820 L 268 456 A 244 244 0 0 1 756 456 L 756 820" fill="none" stroke="#E5A93C" stroke-opacity="0.12" stroke-width="4"/>
+  <!-- Eighth note emblem -->
+  <g transform="translate(362, 260)">
+    <ellipse cx="116" cy="408" rx="84" ry="60" transform="rotate(-20 116 408)" fill="url(#gold)"/>
+    <rect x="176" y="42" width="32" height="360" rx="16" fill="url(#gold)"/>
+    <path d="M 192 46 C 280 76 340 132 328 230 C 296 174 248 148 192 134 Z" fill="url(#gold)"/>
   </g>
-
-  <!-- 행성 뒤쪽 궤도 -->
-  <g transform="rotate(-18 512 500)">
-    <path d="M 132 500 A 380 118 0 0 1 892 500" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="5"/>
-  </g>
-
-  <!-- 행성 -->
-  <circle cx="512" cy="500" r="330" fill="url(#glow)"/>
-  <circle cx="512" cy="500" r="270" fill="url(#sphere)"/>
-  <g clip-path="url(#disc)">
-    <ellipse cx="512" cy="372" rx="360" ry="22" fill="#fff" opacity="0.10"/>
-    <ellipse cx="512" cy="440" rx="360" ry="40" fill="#fff" opacity="0.07"/>
-    <ellipse cx="512" cy="540" rx="360" ry="28" fill="#fff" opacity="0.12"/>
-    <ellipse cx="512" cy="632" rx="360" ry="20" fill="#fff" opacity="0.08"/>
-    <ellipse cx="400" cy="585" rx="95" ry="26" fill="#2a1f94" opacity="0.4"/>
-    <rect x="242" y="230" width="540" height="540" fill="url(#night)"/>
-  </g>
-  <circle cx="512" cy="500" r="269" fill="none" stroke="url(#rim)" stroke-width="5"/>
-
-  <!-- 행성 앞쪽 궤도 + 위성 -->
-  <g transform="rotate(-18 512 500)">
-    <path d="M 132 500 A 380 118 0 0 0 892 500" fill="none" stroke="#ffffff" stroke-opacity="0.3" stroke-width="6"/>
-  </g>
-  <circle cx="318" cy="640" r="70" fill="#b9b0ff" opacity="0.25"/>
-  <circle cx="318" cy="640" r="36" fill="url(#moon)"/>
 </svg>
