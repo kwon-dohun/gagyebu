@@ -27,7 +27,7 @@ export default function ProgramBook({ visible, season, movement, exp, past, onCl
         <View style={[s.book, { maxHeight: height * 0.9 }]}>
           <ScrollView contentContainerStyle={{ paddingBottom: 8 }}>
             <View style={s.poster}>
-              <Image source={poster} style={StyleSheet.absoluteFill} resizeMode="cover" />
+              <Image source={poster} style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} resizeMode="cover" />
               <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} viewBox="0 0 300 280" preserveAspectRatio="none">
                 <Defs>
                   <LinearGradient id="pbFade" x1="0" y1="0" x2="0" y2="1">

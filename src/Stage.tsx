@@ -26,19 +26,19 @@ const SPRITE_IMG: Record<string, ImageSourcePropType> = {
   harp: require('../assets/musician-harp.png'),
 };
 
-// 무대 안 단원 자리(무대 너비·높이에 대한 비율). 모든 스프라이트 발끝이 나무 무대 바닥선 위에 안착한다.
+// 무대 안 단원 자리(무대 너비·높이에 대한 비율). 모든 스프라이트 발끝이 나무 무대 바닥선(0.72~0.81) 위에 안착한다.
 const SLOT: Record<string, [number, number]> = {
-  conductor: [0.5, 0.72],
-  violin: [0.27, 0.7],
-  cello: [0.71, 0.7],
-  flute: [0.36, 0.6],
-  clarinet: [0.64, 0.6],
-  horn: [0.16, 0.63],
-  trumpet: [0.83, 0.63],
-  timpani: [0.5, 0.56],
-  harp: [0.09, 0.68],
+  conductor: [0.5, 0.8],
+  violin: [0.27, 0.77],
+  cello: [0.71, 0.77],
+  flute: [0.36, 0.73],
+  clarinet: [0.64, 0.73],
+  horn: [0.16, 0.75],
+  trumpet: [0.83, 0.75],
+  timpani: [0.5, 0.71],
+  harp: [0.09, 0.78],
 };
-const GUEST_SLOT: [number, number] = [0.86, 0.71]; // 시즌 객원 단원은 무대 우측
+const GUEST_SLOT: [number, number] = [0.86, 0.78]; // 시즌 객원 단원은 무대 우측
 
 const reduceMotion = () => {
   const [r, setR] = useState(false);
@@ -140,7 +140,7 @@ export default memo(function Stage({ season, dyn, members, speaker, text, height
     <View style={[s.stage, { height: h }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
         <>
-          <Image source={stageBg} style={[StyleSheet.absoluteFill, PIXELATED]} resizeMode="cover" />
+          <Image source={stageBg} style={[{ position: 'absolute', left: 0, top: 0, width: w, height: h }, PIXELATED]} resizeMode="cover" />
           <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
             <Defs>
               <RadialGradient id="stageGlow" cx="50%" cy="46%" r="58%">
