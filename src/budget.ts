@@ -1,6 +1,7 @@
 import { Cycle, addDays } from './cycle';
 import { Rule, upcomingExpense } from './rules';
 import type { Tx } from './store';
+import { nameOf, won } from './theme';
 
 // 하루 한도(D)는 한 달 동안 고정이다. 페이스(pace)는 "오늘까지 쌓인 한도 − 지금까지 쓴 돈"이라서,
 // 오늘 쓴 돈은 한도 안이어도 바로 빠지고, 오늘 하루치 한도는 아침부터 들어 있다.
@@ -47,6 +48,19 @@ export function computeBudget(txs: Tx[], rules: Rule[], today: string, cyc: Cycl
   return { D, pace, todayVar, varSpent, bonus, fixedUpcoming: upExp + plannedAhead, needsIncome: baseIn <= 0 };
 }
 
+export type Tone = 'ok' | 'warn' | 'over';
+// 초과는 분홍, 오늘 한도의 80% 이상을 썼으면 주황, 그 외 초록
+export const toneOf = (b: Budget): Tone => (b.pace < 0 ? 'over' : b.D > 0 && b.todayVar >= b.D * 0.8 ? 'warn' : 'ok');
+
+// 계기판 메인 문장. amount는 색을 입혀 강조한다.
+export type PaceMsg = { lead: string; amount?: number; tail: string };
+export function paceMessage(b: Budget): PaceMsg {
+  if (b.needsIncome) return { lead: '용돈을 입력하면 페이스를 알려줄게요', tail: '' };
+  if (b.pace < 0) return { lead: '', amount: -b.pace, tail: '원을 아껴야 해요!' };
+  if (b.pace === 0) return { lead: '페이스 좋아요.\n이대로만 가요!', tail: '' };
+  return { lead: '페이스 좋아요.\n이대로만 가면 ', amount: b.pace, tail: '원을 아낄 수 있어요!' };
+}
+
 // 옵션별 쓴 돈과 횟수(정기 지출 제외)
 function byCategory(txs: Tx[], from: string, to: string) {
   const m: Record<string, { sum: number; n: number }> = {};
@@ -64,16 +78,22 @@ const MEAL_COUNT = 15;
 const CLOTH_LIMIT = 200_000;
 const FUN_LIMIT = 100_000;
 
-// 기준에 닿은 항목마다 담당 단원이 직설적으로 한마디 한다(기준을 많이 넘긴 순, 최대 3개).
-export type Coach = { who: 'flute' | 'violin' | 'horn'; text: string };
-export function coach(txs: Tx[], today: string, cyc: Cycle): Coach[] {
+// 기준에 닿은 항목마다 직설적으로 한마디 한다(기준을 많이 넘긴 순, 최대 3개).
+// 문장이 끝나면 줄을 바꾼다: 쓴 돈 → 한마디.
+export function coach(txs: Tx[], today: string, cyc: Cycle): string[] {
   const cur = byCategory(txs, cyc.start, today);
-  const hits: (Coach & { score: number })[] = [];
+  const hits: { score: number; text: string }[] = [];
   const meal = cur.meal;
-  if (meal && meal.n >= MEAL_COUNT) hits.push({ score: meal.n / MEAL_COUNT, who: 'flute', text: '외식이 너무 많습니다. 이제 집에서 밥을 먹을 때가 됐어요.' });
+  if (meal && meal.n >= MEAL_COUNT) {
+    hits.push({ score: meal.n / MEAL_COUNT, text: `${nameOf('meal')}에 ${meal.n}번, ${won(meal.sum)}원 썼어요.\n외식이 너무 많아요. 이제 집에서 밥 먹어요! 😤` });
+  }
   const cloth = cur.cloth;
-  if (cloth && cloth.sum >= CLOTH_LIMIT) hits.push({ score: cloth.sum / CLOTH_LIMIT, who: 'violin', text: '옷 지출이 기준을 넘겼습니다. 당분간 옷장은 닫아두는 편이 좋겠습니다.' });
+  if (cloth && cloth.sum >= CLOTH_LIMIT) {
+    hits.push({ score: cloth.sum / CLOTH_LIMIT, text: `${nameOf('cloth')}에 ${won(cloth.sum)}원 썼어요.\n옷 좀 그만 사요! 😡` });
+  }
   const fun = cur.fun;
-  if (fun && fun.sum >= FUN_LIMIT) hits.push({ score: fun.sum / FUN_LIMIT, who: 'horn', text: '여가 지출이 꽤 큽니다. 이번 주는 연습실에 머무르시죠.' });
-  return hits.sort((a, b) => b.score - a.score).slice(0, 3).map(({ who, text }) => ({ who, text }));
+  if (fun && fun.sum >= FUN_LIMIT) {
+    hits.push({ score: fun.sum / FUN_LIMIT, text: `${nameOf('fun')}에 ${won(fun.sum)}원 썼어요.\n그만 좀 놀아요! 😒` });
+  }
+  return hits.sort((a, b) => b.score - a.score).slice(0, 3).map((h) => h.text);
 }

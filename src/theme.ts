@@ -1,21 +1,17 @@
 export const c = {
-  bg: '#0B0D12',
-  surface: '#141821',
-  surfaceHi: '#1d2332',
-  line: '#232938',
-  text: '#F2F4F8',
-  mute: '#8B95A8',
-  accent: '#E5A93C', // 샴페인 골드
-  onAccent: '#1a1204',
+  bg: '#0a0a14',
+  surface: '#14151f',
+  surfaceHi: '#1d1e2d',
+  line: '#26283a',
+  text: '#f1f2f8',
+  mute: '#9a9db3',
+  accent: '#8b7cff',
   income: '#6ee7b7',
   expense: '#ff8fa3',
   // 우주 배경이 비쳐 보이는 반투명 유리 면과 그 테두리
   glass: 'rgba(255,255,255,0.045)',
   glassLine: 'rgba(255,255,255,0.07)',
 };
-
-// 시즌 타이틀·악장·프로그램 북은 명조 계열로 클래식 프로그램 북 느낌을 낸다.
-export const serif = "'Noto Serif KR','Nanum Myeongjo',Georgia,serif";
 
 export const categories = [
   { id: 'meal', name: '외식', color: '#ff9f6b' }, // 밖에서 먹고 마시는 것 전부(식당, 카페, 배달)

@@ -165,11 +165,7 @@ export function useStore() {
   const setGoal = (goal: number) => update((s) => ({ ...s, goal }));
   // 날짜가 바뀌었을 때(앱을 켜둔 채 밤을 넘긴 경우) 그날 결제일인 정기 항목을 채운다.
   const sync = () => update((s) => applyRules(s, todayStr()));
-  // 무소비 기록(같은 날 두 번 눌러도 한 번만)과 프로그램 북 표지 확인
-  const addNoSpend = (date: string) => update((s) => ({ ...s, noSpend: s.noSpend.includes(date) ? s.noSpend : [...s.noSpend, date].sort() }));
-  const removeNoSpend = (date: string) => update((s) => ({ ...s, noSpend: s.noSpend.filter((d) => d !== date) }));
-  const markPoster = (id: string) => update((s) => ({ ...s, posterSeen: id }));
   const removeRule = (id: string) => update((s) => ({ ...s, rules: s.rules.filter((r) => r.id !== id) }));
 
-  return { ...state, ready, user, login, logout, add, remove, edit, setStartDay, setGoal, removeRule, sync, addNoSpend, removeNoSpend, markPoster };
+  return { ...state, ready, user, login, logout, add, remove, edit, setStartDay, setGoal, removeRule, sync };
 }

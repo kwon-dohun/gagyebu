@@ -5,13 +5,12 @@ import { c, categories, incomeCategories, won } from './theme';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '지움'];
 
-type Props = { visible: boolean; date: string; edit?: Tx | null; onClose: () => void; onSave: (t: Omit<Tx, 'id'>, repeat: boolean) => void; onNoSpend: (date: string) => void };
+type Props = { visible: boolean; date: string; edit?: Tx | null; onClose: () => void; onSave: (t: Omit<Tx, 'id'>, repeat: boolean) => void };
 
-// 금액 → 구분 칩 → 저장. 지출이 기본이고 위 토글로 수입·오늘 무소비로 바꾼다. 무소비는 금액 없이 한 번에 기록한다.
+// 금액 → 구분 칩 → 저장. 지출이 기본이고 위 토글로 수입으로 바꾼다.
 // edit이 있으면 그 기록의 값이 채워진 수정 모드다(날짜는 그대로, '매달'은 숨김).
-export default function AddSheet({ visible, date, edit, onClose, onSave, onNoSpend }: Props) {
+export default function AddSheet({ visible, date, edit, onClose, onSave }: Props) {
   const [income, setIncome] = useState(false);
-  const [none, setNone] = useState(false); // 오늘 무소비 탭
   const [digits, setDigits] = useState('');
   const [cat, setCat] = useState<string>(categories[0].id);
   const [memo, setMemo] = useState('');
@@ -20,7 +19,6 @@ export default function AddSheet({ visible, date, edit, onClose, onSave, onNoSpe
   useEffect(() => {
     if (!visible) return;
     setRepeat(false);
-    setNone(false);
     if (edit) {
       setIncome(edit.amount > 0);
       setDigits(String(Math.abs(edit.amount)));
@@ -46,26 +44,14 @@ export default function AddSheet({ visible, date, edit, onClose, onSave, onNoSpe
         <View style={s.top}>
           <Text style={s.date}>{m}월 {d}일{when > todayStr() ? ' · 예정' : ''}</Text>
           <View style={s.toggle}>
-            {(edit ? ['expense', 'income'] : ['expense', 'income', 'none']).map((v) => {
-              const on = v === 'none' ? none : !none && income === (v === 'income');
-              return (
-                <Pressable key={v} onPress={() => { setNone(v === 'none'); if (v !== 'none') { setIncome(v === 'income'); setCat((v === 'income' ? incomeCategories : categories)[0].id); } }} style={[s.seg, on && s.segOn]}>
-                  <Text style={[s.segText, on && s.segTextOn]}>{v === 'income' ? '수입' : v === 'none' ? '오늘 무소비' : '지출'}</Text>
-                </Pressable>
-              );
-            })}
+            {[false, true].map((v) => (
+              <Pressable key={String(v)} onPress={() => { setIncome(v); setCat((v ? incomeCategories : categories)[0].id); }} style={[s.seg, income === v && s.segOn]}>
+                <Text style={[s.segText, income === v && s.segTextOn]}>{v ? '수입' : '지출'}</Text>
+              </Pressable>
+            ))}
           </View>
         </View>
 
-        {none ? (
-          <>
-            <Text style={s.noneText}>{when > todayStr() ? '아직 오지 않은 날은 무소비로 남길 수 없어요.' : '오늘은 아무것도 쓰지 않았어요.\n조용한 밤도 한 마디로 남아요.'}</Text>
-            <Pressable disabled={when > todayStr()} onPress={() => { onNoSpend(when); onClose(); }} style={[s.save, when > todayStr() && { opacity: 0.35 }]}>
-              <Text style={s.saveText}>오늘 무소비 기록하기</Text>
-            </Pressable>
-          </>
-        ) : (
-          <>
         <Text style={[s.amount, { color: income ? c.income : c.text }]}>
           {income ? '+' : '−'}{won(n)}<Text style={s.unit}> 원</Text>
         </Text>
@@ -118,8 +104,6 @@ export default function AddSheet({ visible, date, edit, onClose, onSave, onNoSpe
         >
           <Text style={s.saveText}>{edit ? '수정' : '저장'}</Text>
         </Pressable>
-          </>
-        )}
       </View>
     </Modal>
   );
@@ -135,7 +119,6 @@ const s = StyleSheet.create({
   segOn: { backgroundColor: c.surfaceHi },
   segText: { color: c.mute, fontSize: 14 },
   segTextOn: { color: c.text, fontWeight: '600' },
-  noneText: { color: c.mute, fontSize: 15, lineHeight: 22, textAlign: 'center', paddingVertical: 36, ...({ wordBreak: 'keep-all' } as object) },
   amount: { fontSize: 44, fontWeight: '700', letterSpacing: -1, textAlign: 'right', fontVariant: ['tabular-nums'] },
   unit: { fontSize: 18, fontWeight: '400', color: c.mute },
   chips: { gap: 8 },
@@ -158,5 +141,5 @@ const s = StyleSheet.create({
   keyText: { color: c.text, fontSize: 22 },
   keyDel: { fontSize: 15, color: c.mute },
   save: { height: 54, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
-  saveText: { color: c.onAccent, fontSize: 17, fontWeight: '700' },
+  saveText: { color: '#fff', fontSize: 17, fontWeight: '700' },
 });

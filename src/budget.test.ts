@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { coach, computeBudget } from './budget';
+import { coach, computeBudget, paceMessage, toneOf } from './budget';
 import { addDays, cycleOf } from './cycle';
 import { Rule } from './rules';
 import type { Tx } from './store';
@@ -19,14 +19,19 @@ const base = [pay, tx(dayN(1), -100_000), tx(dayN(2), -100_000), tx(dayN(3), -10
 let b = pace(base, dayN(4));
 assert.equal(b.D, 100_000);
 assert.equal(b.pace, -100_000);
+assert.deepEqual(paceMessage(b), { lead: '', amount: 100_000, tail: '원을 아껴야 해요!' });
+assert.equal(toneOf(b), 'over');
 
 // 5일째에 하나도 안 쓰면 한도 50만 원 = 쓴 돈 50만 원 → 페이스 좋아요
 b = pace(base, dayN(5));
 assert.equal(b.pace, 0);
+assert.deepEqual(paceMessage(b), { lead: '페이스 좋아요.\n이대로만 가요!', tail: '' });
 
 // 6일째도 안 쓰면 한도 60만 원, 쓴 돈 50만 원 → 10만 원을 아낄 수 있다
 b = pace(base, dayN(6));
 assert.equal(b.pace, 100_000);
+assert.deepEqual(paceMessage(b), { lead: '페이스 좋아요.\n이대로만 가면 ', amount: 100_000, tail: '원을 아낄 수 있어요!' });
+assert.equal(toneOf(b), 'ok');
 
 // ── 오늘치 포함: 기록하는 즉시 쓴 만큼 줄어든다 (한도 안이어도) ──
 const before = pace(base, dayN(6)).pace;
@@ -44,6 +49,7 @@ assert.equal(b.pace, -30_000);
 // 오늘 한도의 80% 이상 쓰면 주황 신호 (페이스가 플러스일 때)
 b = pace([pay, tx(dayN(3), -85_000)], dayN(3));
 assert.ok(b.pace > 0);
+assert.equal(toneOf(b), 'warn');
 
 // ── 중간 수입은 한도를 올리지 않고 아낀 돈으로 더한다 ──
 const job = tx(dayN(5), 100_000, 'job'); // 알바
@@ -112,24 +118,31 @@ assert.equal(pace([pay], START, [], 310_000).D, 90_000);
 // 용돈을 아직 안 넣었으면 페이스를 말하지 않는다
 b = pace([], START);
 assert.equal(b.needsIncome, true);
+assert.equal(paceMessage(b).lead, '용돈을 입력하면 페이스를 알려줄게요');
 
-// ── 단원 코칭: 직접 정한 기준(외식 15번, 옷 20만 원, 여가 10만 원) ──
+// ── 옵션 코칭: 직접 정한 기준(외식 15번, 옷 20만 원, 여가 10만 원) ──
 const day = '2026-10-20';
 const hints = (txs: Tx[]) => coach(txs, day, at(day));
 const meals = (n: number, each = 8_000) => Array.from({ length: n }, (_, i) => tx(addDays(START, i % 10), -each - i, 'meal')); // n번, 금액은 조금씩 다르게
-// 옷: 20만 원에 닿으면 바이올리니스트가 말한다. 19만 9천 원은 아직 조용하다
+// 옷: 20만 원에 닿으면 말한다. 19만 9천 원은 아직 조용하다
 assert.deepEqual(hints([pay, tx('2026-10-12', -199_000, 'cloth')]), []);
-assert.deepEqual(hints([pay, tx('2026-10-12', -200_000, 'cloth')]).map((h) => h.who), ['violin']);
-// 여가: 10만 원, 호른 주자
+let h = hints([pay, tx('2026-10-12', -200_000, 'cloth')]);
+assert.deepEqual(h, ['옷에 200,000원 썼어요.\n옷 좀 그만 사요! 😡']);
+// 여가: 10만 원
 assert.deepEqual(hints([pay, tx('2026-10-12', -99_000, 'fun')]), []);
-assert.deepEqual(hints([pay, tx('2026-10-12', -100_000, 'fun')]).map((h) => h.who), ['horn']);
-// 외식: 15번째에 닿으면 플루티스트가 말한다. 14번까지는 조용하다 (금액은 상관없다)
+assert.deepEqual(hints([pay, tx('2026-10-12', -100_000, 'fun')]), ['여가에 100,000원 썼어요.\n그만 좀 놀아요! 😒']);
+// 외식: 15번째에 닿으면 말한다. 14번까지는 조용하다 (금액은 상관없다)
 assert.deepEqual(hints([pay, ...meals(14)]), []);
-let h = hints([pay, ...meals(15, 10_000)]);
-assert.deepEqual(h, [{ who: 'flute', text: '외식이 너무 많습니다. 이제 집에서 밥을 먹을 때가 됐어요.' }]);
+h = hints([pay, ...meals(15, 10_000)]);
+assert.equal(h.length, 1);
+assert.match(h[0], /^외식에 15번, \d[\d,]*원 썼어요\.\n외식이 너무 많아요\. 이제 집에서 밥 먹어요! 😤$/);
 // 여러 개가 걸리면 기준을 많이 넘긴 순서로: 옷 40만 원(2배) → 여가 12만 원(1.2배)
 h = hints([pay, tx('2026-10-12', -400_000, 'cloth'), tx('2026-10-14', -120_000, 'fun')]);
-assert.deepEqual(h.map((x) => x.who), ['violin', 'horn']);
+assert.equal(h.length, 2);
+assert.match(h[0], /^옷에 400,000원/);
+assert.match(h[1], /^여가에 120,000원/);
+// 문장이 끝나면 줄을 바꾸고, 퍼센트는 말하지 않는다
+assert.ok(h.every((s) => s.split('\n').length === 2 && !s.includes('%')));
 // 정기 지출(구독 등)과 다른 옵션은 세지 않는다
 assert.deepEqual(hints([pay, tx('2026-10-12', -300_000, 'cloth', 'r1'), tx('2026-10-13', -400_000, 'etc')]), []);
 console.log('budget: all passed');
